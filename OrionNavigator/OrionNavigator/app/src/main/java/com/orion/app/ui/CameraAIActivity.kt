@@ -412,8 +412,8 @@ class CameraAIActivity : AppCompatActivity() {
             binding.tvObjectName.visibility = View.VISIBLE
             binding.tvStatus.text = getString(R.string.status_detecting)
 
-            // Speak only if confidence >= 0.7f (uses speakDetection to not interrupt)
-            if (confidence >= 0.7f) {
+            // Speak only if confidence >= 0.50f (tuned for Open Images V7 601-class scores)
+            if (confidence >= 0.50f) {
                 ttsManager?.speakDetection(indonesianLabel)
                 Log.d(TAG, "TTS announced: $indonesianLabel (confidence: $confidencePercent%)")
             } else {

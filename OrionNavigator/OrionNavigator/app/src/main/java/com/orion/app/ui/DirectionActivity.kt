@@ -1462,7 +1462,7 @@ class DirectionActivity : AppCompatActivity(),
             camTvObjectName?.visibility = View.VISIBLE
 
             // Use speakDetection: won't interrupt if nav TTS or previous detection is speaking
-            if (confidence >= 0.7f) {
+            if (confidence >= 0.50f) {
                 cameraTtsManager?.speakDetection(indonesianLabel)
             }
         } else {

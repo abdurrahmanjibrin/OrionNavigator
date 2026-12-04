@@ -17,12 +17,12 @@ import kotlin.math.min
 
 /**
  * YOLOv8 Object Detection Helper
- * Uses YOLOv8s model for high-accuracy offline object detection
- * 
+ * Uses YOLOv8s Open Images V7 (601 classes) model for offline object detection
+ *
  * Model Details:
- * - Input: 640x640 RGB image
- * - Output: [1, 84, 8400] tensor
- *   - 84 = 4 (bbox coords) + 80 (class scores)
+ * - Input: 640x640 RGB image ([1, 640, 640, 3])
+ * - Output: [1, 605, 8400] tensor
+ *   - 605 = 4 (bbox coords) + 601 (Open Images V7 class scores)
  *   - 8400 = number of detection proposals
  */
 class YoloDetectorHelper(
@@ -36,21 +36,25 @@ class YoloDetectorHelper(
     // setelah close() dipanggil dari main thread di onDestroy
     @Volatile private var isClosed = false
     private val interpreterLock = Any()
-    
-    // YOLOv8 configuration
+
+    // YOLOv8 Open Images V7 configuration
     private val inputSize = 640
-    private val numClasses = 80
+    private val numClasses = Oiv7Labels.CLASSES.size
+    private val numChannels = 4 + numClasses
     private val numProposals = 8400
-    private val confidenceThreshold = 0.50f  // Higher threshold to reduce false positives
+    private val confidenceThreshold = 0.42f
     private val iouThreshold = 0.5f
-    
-    // Output tensor shape: [1, 84, 8400]
-    private val outputShape = intArrayOf(1, 84, numProposals)
-    private val outputBuffer = Array(1) { 
-        Array(84) { 
-            FloatArray(numProposals) 
-        } 
+
+    // Output tensor shape: [1, 605, 8400]
+    private val outputBuffer = Array(1) {
+        Array(numChannels) {
+            FloatArray(numProposals)
+        }
     }
+
+    // Reusable scratch buffers to keep 601-class scan GC-free and cache-friendly
+    private val maxScoresBuffer = FloatArray(numProposals)
+    private val maxClassIdsBuffer = IntArray(numProposals)
 
     init {
         setupInterpreter()
@@ -139,48 +143,54 @@ class YoloDetectorHelper(
     }
 
     /**
-     * Postprocess YOLOv8 output
-     * Apply confidence threshold and NMS (Non-Maximum Suppression)
+     * Postprocess YOLOv8 Open Images V7 output
+     * Apply class filter, confidence threshold, and NMS (Non-Maximum Suppression)
      */
     private fun postprocessOutput(originalWidth: Int, originalHeight: Int): List<DetectionResult> {
         val detections = mutableListOf<Detection>()
-        var candidatesCount = 0
-        
-        // Parse output: [1, 84, 8400]
-        // First 4 values are bbox (x_center, y_center, width, height)
-        // Remaining 80 values are class scores
-        for (i in 0 until numProposals) {
-            // Get bbox coordinates (in 640x640 space)
-            val xCenter = outputBuffer[0][0][i]
-            val yCenter = outputBuffer[0][1][i]
-            val width = outputBuffer[0][2][i]
-            val height = outputBuffer[0][3][i]
-            
-            // Find best class and confidence
-            var maxScore = 0f
-            var maxClassId = 0
-            
-            for (c in 0 until numClasses) {
-                val score = outputBuffer[0][4 + c][i]
-                if (score > maxScore) {
-                    maxScore = score
-                    maxClassId = c
+        val out = outputBuffer[0]
+        val xCenters = out[0]
+        val yCenters = out[1]
+        val widths = out[2]
+        val heights = out[3]
+        val ignoredMask = Oiv7Labels.IGNORED_MASK
+
+        maxScoresBuffer.fill(0f)
+        maxClassIdsBuffer.fill(0)
+
+        // Sequential inner loop over 8400 proposals per class for cache-friendly mobile CPU speed
+        for (c in 0 until numClasses) {
+            if (ignoredMask[c]) continue
+            val classScores = out[4 + c]
+            for (i in 0 until numProposals) {
+                val score = classScores[i]
+                if (score > maxScoresBuffer[i]) {
+                    maxScoresBuffer[i] = score
+                    maxClassIdsBuffer[i] = c
                 }
             }
-            
-            // Filter by confidence threshold
+        }
+
+        var maxCoordObserved = 0f
+        for (i in 0 until numProposals) {
+            val maxScore = maxScoresBuffer[i]
             if (maxScore >= confidenceThreshold) {
-                candidatesCount++
-                
-                // Convert to corner coordinates
+                val xCenter = xCenters[i]
+                val yCenter = yCenters[i]
+                val width = widths[i]
+                val height = heights[i]
+
                 val x1 = xCenter - width / 2f
                 val y1 = yCenter - height / 2f
                 val x2 = xCenter + width / 2f
                 val y2 = yCenter + height / 2f
-                
+
+                if (x2 > maxCoordObserved) maxCoordObserved = x2
+                if (y2 > maxCoordObserved) maxCoordObserved = y2
+
                 detections.add(
                     Detection(
-                        classId = maxClassId,
+                        classId = maxClassIdsBuffer[i],
                         confidence = maxScore,
                         x1 = x1,
                         y1 = y1,
@@ -190,25 +200,26 @@ class YoloDetectorHelper(
                 )
             }
         }
-        
-        Log.d(TAG, "Found $candidatesCount candidates above threshold $confidenceThreshold")
-        
+
+        Log.d(TAG, "Found ${detections.size} candidates above threshold $confidenceThreshold")
+
         // Apply Non-Maximum Suppression
         val nmsDetections = applyNMS(detections)
         Log.d(TAG, "After NMS: ${nmsDetections.size} detections")
-        
+
         // Log top detections
         nmsDetections.take(3).forEach { det ->
-            Log.d(TAG, "Detection: class=${COCO_CLASSES.getOrNull(det.classId)} conf=${det.confidence}")
+            Log.d(TAG, "Detection: class=${Oiv7Labels.CLASSES.getOrNull(det.classId)} conf=${det.confidence}")
         }
-        
-        // Convert to DetectionResult and scale to original image size
+
+        // Handle both pixel-space [0..640] and normalized [0..1] box outputs
+        val isNormalized = maxCoordObserved <= 2.0f
+        val scaleX = if (isNormalized) originalWidth.toFloat() else originalWidth.toFloat() / inputSize
+        val scaleY = if (isNormalized) originalHeight.toFloat() else originalHeight.toFloat() / inputSize
+
         return nmsDetections.map { detection ->
-            val scaleX = originalWidth.toFloat() / inputSize
-            val scaleY = originalHeight.toFloat() / inputSize
-            
             DetectionResult(
-                label = COCO_CLASSES.getOrElse(detection.classId) { "Unknown" },
+                label = Oiv7Labels.CLASSES.getOrElse(detection.classId) { "Unknown" },
                 confidence = detection.confidence,
                 boundingBox = RectF(
                     detection.x1 * scaleX,
@@ -285,10 +296,10 @@ class YoloDetectorHelper(
     }
 
     /**
-     * Translate COCO class labels to Indonesian
+     * Translate Open Images V7 class labels to Indonesian
      */
     fun translateLabel(englishLabel: String): String {
-        return labelTranslations[englishLabel.lowercase()] 
+        return Oiv7Labels.TRANSLATIONS[englishLabel.lowercase()]
             ?: englishLabel.replaceFirstChar { it.uppercase() }
     }
 
@@ -327,104 +338,6 @@ class YoloDetectorHelper(
 
     companion object {
         private const val TAG = "YoloDetectorHelper"
-        private const val MODEL_FILE = "yolov8s_float16_udhtraining.tflite"
-        
-        // COCO dataset 80 classes
-        private val COCO_CLASSES = listOf(
-            "person", "bicycle", "car", "motorcycle", "airplane", "bus", "train", "truck", "boat",
-            "traffic light", "fire hydrant", "stop sign", "parking meter", "bench", "bird", "cat",
-            "dog", "horse", "sheep", "cow", "elephant", "bear", "zebra", "giraffe", "backpack",
-            "umbrella", "handbag", "tie", "suitcase", "frisbee", "skis", "snowboard", "sports ball",
-            "kite", "baseball bat", "baseball glove", "skateboard", "surfboard", "tennis racket",
-            "bottle", "wine glass", "cup", "fork", "knife", "spoon", "bowl", "banana", "apple",
-            "sandwich", "orange", "broccoli", "carrot", "hot dog", "pizza", "donut", "cake", "chair",
-            "couch", "potted plant", "bed", "dining table", "toilet", "tv", "laptop", "mouse",
-            "remote", "keyboard", "cell phone", "microwave", "oven", "toaster", "sink", "refrigerator",
-            "book", "clock", "vase", "scissors", "teddy bear", "hair drier", "toothbrush"
-        )
-        
-        // Indonesian translations for COCO classes
-        private val labelTranslations = mapOf(
-            "person" to "Orang",
-            "bicycle" to "Sepeda",
-            "car" to "Mobil",
-            "motorcycle" to "Motor",
-            "airplane" to "Pesawat",
-            "bus" to "Bus",
-            "train" to "Kereta",
-            "truck" to "Truk",
-            "boat" to "Perahu",
-            "traffic light" to "Lampu Lalu Lintas",
-            "fire hydrant" to "Hidran Air",
-            "stop sign" to "Rambu Stop",
-            "parking meter" to "Meteran Parkir",
-            "bench" to "Bangku",
-            "bird" to "Burung",
-            "cat" to "Kucing",
-            "dog" to "Anjing",
-            "horse" to "Kuda",
-            "sheep" to "Domba",
-            "cow" to "Sapi",
-            "elephant" to "Gajah",
-            "bear" to "Beruang",
-            "zebra" to "Zebra",
-            "giraffe" to "Jerapah",
-            "backpack" to "Tas Ransel",
-            "umbrella" to "Payung",
-            "handbag" to "Tas Tangan",
-            "tie" to "Dasi",
-            "suitcase" to "Koper",
-            "frisbee" to "Frisbee",
-            "skis" to "Ski",
-            "snowboard" to "Papan Salju",
-            "sports ball" to "Bola",
-            "kite" to "Layang-layang",
-            "baseball bat" to "Tongkat Bisbol",
-            "baseball glove" to "Sarung Bisbol",
-            "skateboard" to "Skateboard",
-            "surfboard" to "Papan Selancar",
-            "tennis racket" to "Raket Tenis",
-            "bottle" to "Botol",
-            "wine glass" to "Gelas Anggur",
-            "cup" to "Cangkir",
-            "fork" to "Garpu",
-            "knife" to "Pisau",
-            "spoon" to "Sendok",
-            "bowl" to "Mangkuk",
-            "banana" to "Pisang",
-            "apple" to "Apel",
-            "sandwich" to "Sandwich",
-            "orange" to "Jeruk",
-            "broccoli" to "Brokoli",
-            "carrot" to "Wortel",
-            "hot dog" to "Hot Dog",
-            "pizza" to "Pizza",
-            "donut" to "Donat",
-            "cake" to "Kue",
-            "chair" to "Kursi",
-            "couch" to "Sofa",
-            "potted plant" to "Tanaman Pot",
-            "bed" to "Tempat Tidur",
-            "dining table" to "Meja Makan",
-            "toilet" to "Toilet",
-            "tv" to "Televisi",
-            "laptop" to "Laptop",
-            "mouse" to "Mouse",
-            "remote" to "Remote",
-            "keyboard" to "Keyboard",
-            "cell phone" to "Ponsel",
-            "microwave" to "Microwave",
-            "oven" to "Oven",
-            "toaster" to "Pemanggang Roti",
-            "sink" to "Wastafel",
-            "refrigerator" to "Kulkas",
-            "book" to "Buku",
-            "clock" to "Jam",
-            "vase" to "Vas",
-            "scissors" to "Gunting",
-            "teddy bear" to "Boneka Beruang",
-            "hair drier" to "Pengering Rambut",
-            "toothbrush" to "Sikat Gigi"
-        )
+        private const val MODEL_FILE = "yolov8s-oiv7_float16.tflite"
     }
 }
