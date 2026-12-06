@@ -11,6 +11,7 @@
 -dontwarn sun.misc.**
 -keep class com.google.gson.** { *; }
 -keep class com.orion.navigator.data.** { *; }
+-keep class com.orion.app.data.** { *; }
 
 # Keep data classes for JSON parsing
 -keepclassmembers class com.orion.navigator.data.BeaconInfo { *; }
