@@ -3,7 +3,6 @@ package com.orion.app.gemini
 import android.graphics.Bitmap
 import android.util.Base64
 import android.util.Log
-import com.orion.app.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -22,10 +21,11 @@ import java.net.URL
  */
 class GeminiHelper {
 
-    private val apiKey: String = BuildConfig.GEMINI_API_KEY
+    private val apiKey: String
+        get() = GeminiKeyProvider.getApiKey()
 
-    private val PRIMARY_MODEL = "gemini-2.5-flash"
-    private val FALLBACK_MODEL = "gemini-2.5-flash-lite"
+    private val PRIMARY_MODEL = "gemini-3.8-flash"
+    private val FALLBACK_MODEL = "gemini-3.5-flash-lite"
     private val BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models"
 
     fun isConfigured(): Boolean = apiKey.isNotEmpty()

@@ -1,7 +1,7 @@
 package com.orion.app.voice
 
 import android.util.Log
-import com.orion.app.BuildConfig
+import com.orion.app.gemini.GeminiKeyProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -24,12 +24,13 @@ class GeminiCommandProcessor(
 
     companion object {
         private const val TAG = "GeminiCommandProcessor"
-        private const val PRIMARY_MODEL = "gemini-2.5-flash"
-        private const val FALLBACK_MODEL = "gemini-2.5-flash-lite"
+        private const val PRIMARY_MODEL = "gemini-3.8-flash"
+        private const val FALLBACK_MODEL = "gemini-3.5-flash-lite"
         private const val BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models"
     }
 
-    private val apiKey: String = BuildConfig.GEMINI_API_KEY
+    private val apiKey: String
+        get() = GeminiKeyProvider.getApiKey()
 
     fun isConfigured(): Boolean = apiKey.isNotEmpty()
 
