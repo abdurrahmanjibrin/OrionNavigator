@@ -1,10 +1,13 @@
 package com.orion.app.camera
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Matrix
 import android.util.Log
 import androidx.camera.core.AspectRatio
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
+import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
@@ -85,7 +88,7 @@ class CameraManager(
         imageAnalyzer = ImageAnalysis.Builder()
             .setTargetAspectRatio(aspectRatio)
             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-            .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_YUV_420_888)
+            .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
             .build()
             .also { analysis ->
                 onAnalyze?.let { analyzer ->
@@ -140,5 +143,41 @@ class CameraManager(
 
     companion object {
         private const val TAG = "CameraManager"
+
+        fun imageProxyToBitmap(imageProxy: ImageProxy): Bitmap? {
+            if (imageProxy.planes.isEmpty()) return null
+            val plane = imageProxy.planes[0]
+            val buffer = plane.buffer
+            buffer.rewind()
+
+            val width = imageProxy.width
+            val height = imageProxy.height
+            val pixelStride = plane.pixelStride
+            val rowStride = plane.rowStride
+
+            val rawBitmap = if (rowStride == width * pixelStride) {
+                Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply {
+                    copyPixelsFromBuffer(buffer)
+                }
+            } else {
+                val paddedWidth = rowStride / pixelStride
+                val padded = Bitmap.createBitmap(paddedWidth, height, Bitmap.Config.ARGB_8888).apply {
+                    copyPixelsFromBuffer(buffer)
+                }
+                Bitmap.createBitmap(padded, 0, 0, width, height).also {
+                    padded.recycle()
+                }
+            }
+
+            val rotationDegrees = imageProxy.imageInfo.rotationDegrees
+            return if (rotationDegrees != 0) {
+                val matrix = Matrix().apply { postRotate(rotationDegrees.toFloat()) }
+                Bitmap.createBitmap(rawBitmap, 0, 0, rawBitmap.width, rawBitmap.height, matrix, true).also {
+                    rawBitmap.recycle()
+                }
+            } else {
+                rawBitmap
+            }
+        }
     }
 }

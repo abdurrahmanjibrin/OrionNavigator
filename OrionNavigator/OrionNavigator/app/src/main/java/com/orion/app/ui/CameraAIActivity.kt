@@ -310,7 +310,7 @@ class CameraAIActivity : AppCompatActivity() {
         frameSkipCounter = 0
 
         // Convert ImageProxy to Bitmap
-        val bitmap = imageProxyToBitmap(imageProxy)
+        val bitmap = CameraManager.imageProxyToBitmap(imageProxy)
         imageProxy.close()
 
         if (bitmap != null) {
@@ -321,53 +321,6 @@ class CameraAIActivity : AppCompatActivity() {
             analysisImageWidth = bitmap.width
             analysisImageHeight = bitmap.height
             objectDetectorHelper?.detectObjects(bitmap)
-        }
-    }
-
-    @androidx.annotation.OptIn(ExperimentalGetImage::class)
-    private fun imageProxyToBitmap(imageProxy: ImageProxy): Bitmap? {
-        val image = imageProxy.image ?: return null
-        
-        val yBuffer = image.planes[0].buffer
-        val uBuffer = image.planes[1].buffer
-        val vBuffer = image.planes[2].buffer
-
-        val ySize = yBuffer.remaining()
-        val uSize = uBuffer.remaining()
-        val vSize = vBuffer.remaining()
-
-        val nv21 = ByteArray(ySize + uSize + vSize)
-
-        yBuffer.get(nv21, 0, ySize)
-        vBuffer.get(nv21, ySize, vSize)
-        uBuffer.get(nv21, ySize + vSize, uSize)
-
-        val yuvImage = android.graphics.YuvImage(
-            nv21,
-            android.graphics.ImageFormat.NV21,
-            image.width,
-            image.height,
-            null
-        )
-
-        val out = java.io.ByteArrayOutputStream()
-        yuvImage.compressToJpeg(
-            android.graphics.Rect(0, 0, image.width, image.height),
-            75,
-            out
-        )
-
-        val imageBytes = out.toByteArray()
-        val bitmap = android.graphics.BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size)
-        
-        // Rotate bitmap based on image rotation
-        val rotationDegrees = imageProxy.imageInfo.rotationDegrees
-        return if (rotationDegrees != 0) {
-            val matrix = Matrix()
-            matrix.postRotate(rotationDegrees.toFloat())
-            Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
-        } else {
-            bitmap
         }
     }
 

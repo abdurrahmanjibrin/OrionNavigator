@@ -2,16 +2,18 @@ package com.orion.app.ml
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.RectF
 import android.util.Log
-import org.tensorflow.lite.DataType
 import org.tensorflow.lite.Interpreter
+import org.tensorflow.lite.gpu.CompatibilityList
+import org.tensorflow.lite.gpu.GpuDelegate
 import org.tensorflow.lite.support.common.FileUtil
-import org.tensorflow.lite.support.image.ImageProcessor
-import org.tensorflow.lite.support.image.TensorImage
-import org.tensorflow.lite.support.image.ops.ResizeOp
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.nio.FloatBuffer
 import kotlin.math.max
 import kotlin.math.min
 
@@ -31,6 +33,7 @@ class YoloDetectorHelper(
     private val onError: (Exception) -> Unit
 ) {
     private var interpreter: Interpreter? = null
+    private var gpuDelegate: GpuDelegate? = null
     private var isProcessing = false
     // Flag volatile untuk mencegah use-after-free saat kamera thread memanggil detectObjects
     // setelah close() dipanggil dari main thread di onDestroy
@@ -45,12 +48,20 @@ class YoloDetectorHelper(
     private val confidenceThreshold = 0.42f
     private val iouThreshold = 0.5f
 
-    // Output tensor shape: [1, 605, 8400]
-    private val outputBuffer = Array(1) {
-        Array(numChannels) {
-            FloatArray(numProposals)
-        }
-    }
+    private val scaledBitmap: Bitmap = Bitmap.createBitmap(inputSize, inputSize, Bitmap.Config.ARGB_8888)
+    private val scaledCanvas = Canvas(scaledBitmap)
+    private val dstRect = Rect(0, 0, inputSize, inputSize)
+    private val resizePaint = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val pixelBuffer = IntArray(inputSize * inputSize)
+    private val inputBuffer: ByteBuffer = ByteBuffer
+        .allocateDirect(1 * inputSize * inputSize * 3 * 4)
+        .order(ByteOrder.nativeOrder())
+
+    private val outputByteBuffer: ByteBuffer = ByteBuffer
+        .allocateDirect(1 * numChannels * numProposals * 4)
+        .order(ByteOrder.nativeOrder())
+    private val outputFloatBuffer: FloatBuffer = outputByteBuffer.asFloatBuffer()
+    private val outputFlat = FloatArray(numChannels * numProposals)
 
     // Reusable scratch buffers to keep 601-class scan GC-free and cache-friendly
     private val maxScoresBuffer = FloatArray(numProposals)
@@ -62,17 +73,31 @@ class YoloDetectorHelper(
 
     private fun setupInterpreter() {
         try {
-            val options = Interpreter.Options()
-            
-            // Use CPU with multiple threads for stable performance
-            options.setNumThreads(4)
-            Log.d(TAG, "Using CPU with 4 threads")
-            
-            // Load model from assets
             val model = FileUtil.loadMappedFile(context, MODEL_FILE)
-            interpreter = Interpreter(model, options)
-            
-            Log.d(TAG, "YOLOv8s interpreter initialized successfully")
+            val compatList = CompatibilityList()
+            if (compatList.isDelegateSupportedOnThisDevice) {
+                try {
+                    val delegateOptions = compatList.bestOptionsForThisDevice
+                    val delegate = GpuDelegate(delegateOptions)
+                    val gpuOptions = Interpreter.Options().apply {
+                        addDelegate(delegate)
+                    }
+                    interpreter = Interpreter(model, gpuOptions)
+                    gpuDelegate = delegate
+                    Log.d(TAG, "YOLOv8s interpreter initialized with GPU delegate")
+                    return
+                } catch (gpuError: Exception) {
+                    Log.w(TAG, "GPU delegate failed, falling back to CPU: ${gpuError.message}")
+                    gpuDelegate?.close()
+                    gpuDelegate = null
+                }
+            }
+
+            val cpuOptions = Interpreter.Options().apply {
+                setNumThreads(4)
+            }
+            interpreter = Interpreter(model, cpuOptions)
+            Log.d(TAG, "YOLOv8s interpreter initialized with CPU (4 threads)")
         } catch (e: Exception) {
             Log.e(TAG, "Failed to initialize YOLOv8 interpreter: ${e.message}", e)
             onError(e)
@@ -93,8 +118,7 @@ class YoloDetectorHelper(
             Log.d(TAG, "Processing frame: ${bitmap.width}x${bitmap.height}")
 
             // Preprocess image
-            val inputImage = preprocessImage(bitmap)
-            Log.d(TAG, "Image preprocessed to ${inputSize}x${inputSize}")
+            preprocessImage(bitmap)
 
             // Run inference — dilindungi synchronized agar tidak tabrakan dengan close()
             val results: List<DetectionResult>
@@ -104,9 +128,13 @@ class YoloDetectorHelper(
                     return
                 }
                 val startTime = System.currentTimeMillis()
-                interpreter!!.run(inputImage.buffer, outputBuffer)
+                outputByteBuffer.rewind()
+                interpreter!!.run(inputBuffer, outputByteBuffer)
                 val inferenceTime = System.currentTimeMillis() - startTime
                 Log.d(TAG, "Inference completed in ${inferenceTime}ms")
+
+                outputFloatBuffer.rewind()
+                outputFloatBuffer.get(outputFlat)
 
                 // Postprocess results
                 results = postprocessOutput(bitmap.width, bitmap.height)
@@ -126,20 +154,18 @@ class YoloDetectorHelper(
      * Preprocess image to YOLOv8 input format
      * Resize to 640x640 and convert to float32 normalized to [0, 1]
      */
-    private fun preprocessImage(bitmap: Bitmap): TensorImage {
-        // Resize bitmap to 640x640
-        val resizedBitmap = Bitmap.createScaledBitmap(bitmap, inputSize, inputSize, true)
-        
-        // Create TensorImage with FLOAT32 data type
-        val tensorImage = TensorImage(org.tensorflow.lite.DataType.FLOAT32)
-        tensorImage.load(resizedBitmap)
-        
-        // Normalize the image to [0, 1] range
-        val imageProcessor = ImageProcessor.Builder()
-            .add(org.tensorflow.lite.support.common.ops.NormalizeOp(0f, 255f))  // Normalize from [0, 255] to [0, 1]
-            .build()
-        
-        return imageProcessor.process(tensorImage)
+    private fun preprocessImage(bitmap: Bitmap) {
+        scaledCanvas.drawBitmap(bitmap, null, dstRect, resizePaint)
+        scaledBitmap.getPixels(pixelBuffer, 0, inputSize, 0, 0, inputSize, inputSize)
+
+        inputBuffer.rewind()
+        for (i in pixelBuffer.indices) {
+            val px = pixelBuffer[i]
+            inputBuffer.putFloat(((px shr 16) and 0xFF) / 255.0f)
+            inputBuffer.putFloat(((px shr 8) and 0xFF) / 255.0f)
+            inputBuffer.putFloat((px and 0xFF) / 255.0f)
+        }
+        inputBuffer.rewind()
     }
 
     /**
@@ -148,11 +174,6 @@ class YoloDetectorHelper(
      */
     private fun postprocessOutput(originalWidth: Int, originalHeight: Int): List<DetectionResult> {
         val detections = mutableListOf<Detection>()
-        val out = outputBuffer[0]
-        val xCenters = out[0]
-        val yCenters = out[1]
-        val widths = out[2]
-        val heights = out[3]
         val ignoredMask = Oiv7Labels.IGNORED_MASK
 
         maxScoresBuffer.fill(0f)
@@ -161,9 +182,9 @@ class YoloDetectorHelper(
         // Sequential inner loop over 8400 proposals per class for cache-friendly mobile CPU speed
         for (c in 0 until numClasses) {
             if (ignoredMask[c]) continue
-            val classScores = out[4 + c]
+            val base = (4 + c) * numProposals
             for (i in 0 until numProposals) {
-                val score = classScores[i]
+                val score = outputFlat[base + i]
                 if (score > maxScoresBuffer[i]) {
                     maxScoresBuffer[i] = score
                     maxClassIdsBuffer[i] = c
@@ -171,14 +192,17 @@ class YoloDetectorHelper(
             }
         }
 
+        val yOffset = numProposals
+        val wOffset = 2 * numProposals
+        val hOffset = 3 * numProposals
         var maxCoordObserved = 0f
         for (i in 0 until numProposals) {
             val maxScore = maxScoresBuffer[i]
             if (maxScore >= confidenceThreshold) {
-                val xCenter = xCenters[i]
-                val yCenter = yCenters[i]
-                val width = widths[i]
-                val height = heights[i]
+                val xCenter = outputFlat[i]
+                val yCenter = outputFlat[yOffset + i]
+                val width = outputFlat[wOffset + i]
+                val height = outputFlat[hOffset + i]
 
                 val x1 = xCenter - width / 2f
                 val y1 = yCenter - height / 2f
@@ -311,6 +335,8 @@ class YoloDetectorHelper(
         synchronized(interpreterLock) {
             interpreter?.close()
             interpreter = null
+            gpuDelegate?.close()
+            gpuDelegate = null
         }
         Log.d(TAG, "YOLOv8 detector closed")
     }
