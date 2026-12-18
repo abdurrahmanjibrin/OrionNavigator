@@ -17,6 +17,26 @@ class DistanceCalculator {
         
         // Default TX Power if not provided
         private const val DEFAULT_TX_POWER = -59
+
+        // Max allowed beacon detection radius (5.0 meters, ~ -73 dBm at -59 TxPower)
+        const val MAX_DETECTION_DISTANCE_METERS = 5.0
+        const val MAX_DETECTION_RSSI_THRESHOLD = -73
+
+        /**
+         * Returns true when the beacon signal is within [maxMeters] (defaults to [MAX_DETECTION_DISTANCE_METERS], 5.0 m).
+         * Uses advertised [txPower] when valid (-100..-20 dBm), otherwise falls back to [DEFAULT_TX_POWER].
+         */
+        fun isWithinDetectionRange(
+            rssi: Int,
+            txPower: Int = DEFAULT_TX_POWER,
+            maxMeters: Double = MAX_DETECTION_DISTANCE_METERS
+        ): Boolean {
+            if (rssi >= 0) return false
+            val effectiveTxPower = if (txPower in -100..-20) txPower else DEFAULT_TX_POWER
+            val ratio = (effectiveTxPower - rssi) / (10.0 * PATH_LOSS_EXPONENT)
+            val estimatedMeters = 10.0.pow(ratio)
+            return estimatedMeters in 0.0..maxMeters
+        }
     }
 
     // Store recent RSSI values for smoothing (per beacon)

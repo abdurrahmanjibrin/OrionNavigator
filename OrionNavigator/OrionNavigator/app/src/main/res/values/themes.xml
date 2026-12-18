@@ -1,43 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Base Theme - Light -->
-    <style name="Theme.OrionNavigator" parent="Theme.Material3.Light.NoActionBar">
+    <!-- Base Theme — Adaptive DayNight with Apple-inspired grouped surfaces -->
+    <style name="Theme.OrionNavigator" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/primary</item>
         <item name="colorPrimaryDark">@color/primary_dark</item>
         <item name="colorAccent">@color/accent</item>
         <item name="android:colorBackground">@color/background_primary</item>
         <item name="android:windowBackground">@color/background_primary</item>
-        <item name="android:statusBarColor">@color/primary</item>
+        <item name="android:statusBarColor">@color/background_primary</item>
         <item name="android:navigationBarColor">@color/background_primary</item>
-        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:fontFamily">sans-serif</item>
     </style>
-    
+
     <!-- Splash Theme -->
     <style name="Theme.OrionNavigator.Splash" parent="Theme.OrionNavigator">
         <item name="android:windowBackground">@color/splash_background</item>
-        <item name="android:statusBarColor">@color/white</item>
+        <item name="android:statusBarColor">@color/splash_background</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
 
-    <!-- Large Button for Accessibility -->
+    <!-- Large Pill Button for Accessibility -->
     <style name="Widget.Orion.Button.Large" parent="Widget.Material3.Button">
         <item name="android:minHeight">56dp</item>
         <item name="android:textSize">16sp</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:padding">16dp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">-0.01</item>
+        <item name="android:paddingHorizontal">20dp</item>
+        <item name="android:paddingVertical">14dp</item>
         <item name="cornerRadius">16dp</item>
         <item name="backgroundTint">@color/button_primary</item>
         <item name="android:textColor">@color/text_on_accent</item>
-        <item name="android:elevation">4dp</item>
+        <item name="android:elevation">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
     </style>
-    
-    <!-- Secondary Button -->
+
+    <!-- Secondary Tinted Button -->
     <style name="Widget.Orion.Button.Secondary" parent="Widget.Orion.Button.Large">
-        <item name="backgroundTint">@color/button_secondary</item>
-        <item name="android:textColor">@color/text_on_accent</item>
+        <item name="backgroundTint">@color/primary_soft</item>
+        <item name="android:textColor">@color/primary</item>
     </style>
-    
+
     <!-- Danger Button -->
     <style name="Widget.Orion.Button.Danger" parent="Widget.Orion.Button.Large">
         <item name="backgroundTint">@color/button_danger</item>
@@ -48,37 +52,56 @@
     <style name="Widget.Orion.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
         <item name="android:minHeight">56dp</item>
         <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="cornerRadius">16dp</item>
-        <item name="strokeColor">@color/primary</item>
-        <item name="strokeWidth">2dp</item>
+        <item name="strokeColor">@color/chrome_hairline</item>
+        <item name="strokeWidth">1dp</item>
         <item name="android:textColor">@color/primary</item>
     </style>
 
-    <!-- Card Style -->
-    <style name="Widget.Orion.Card" parent="Widget.Material3.CardView.Elevated">
+    <!-- Apple-style Grouped Card (22dp squircle-feel, subtle hairline, crisp elevation) -->
+    <style name="Widget.Orion.Card" parent="Widget.Material3.CardView.Filled">
         <item name="cardBackgroundColor">@color/background_card</item>
-        <item name="cardCornerRadius">20dp</item>
-        <item name="cardElevation">4dp</item>
+        <item name="cardCornerRadius">22dp</item>
+        <item name="cardElevation">1dp</item>
+        <item name="strokeColor">@color/chrome_hairline</item>
+        <item name="strokeWidth">1dp</item>
         <item name="contentPadding">20dp</item>
     </style>
-    
-    <!-- Large Text -->
+
+    <!-- Optical Typography: Display & Large Titles use negative tracking (-0.02) -->
+    <style name="TextAppearance.Orion.Display" parent="TextAppearance.Material3.DisplaySmall">
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">32sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">-0.025</item>
+    </style>
+
     <style name="TextAppearance.Orion.Title" parent="TextAppearance.Material3.HeadlineLarge">
         <item name="android:textColor">@color/text_primary</item>
-        <item name="android:textSize">28sp</item>
-        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">26sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">-0.02</item>
     </style>
-    
+
     <style name="TextAppearance.Orion.Subtitle" parent="TextAppearance.Material3.TitleLarge">
         <item name="android:textColor">@color/text_secondary</item>
-        <item name="android:textSize">16sp</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:letterSpacing">0.0</item>
     </style>
-    
+
     <style name="TextAppearance.Orion.Body" parent="TextAppearance.Material3.BodyLarge">
         <item name="android:textColor">@color/text_primary</item>
-        <item name="android:textSize">14sp</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:letterSpacing">0.0</item>
     </style>
-    
+
+    <style name="TextAppearance.Orion.Caption" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:letterSpacing">0.02</item>
+    </style>
+
     <!-- Base Widget Style -->
     <style name="Widget.Orion" parent="android:Widget" />
 

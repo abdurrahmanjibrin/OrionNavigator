@@ -13,6 +13,7 @@ enum class VoiceIntent {
 
     // Camera AI commands
     DESCRIBE_SCENE,
+    SWITCH_CAMERA,
     TOGGLE_SOUND_ON,
     TOGGLE_SOUND_OFF,
 

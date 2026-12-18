@@ -15,13 +15,36 @@ import kotlin.math.abs
 
 /**
  * Reusable Accessibility-style TTS Speech Rate dialog.
- * Allows adjusting speech rate from 0.5x to 2.0x with live sample playback,
- * quick presets, and accessible - / + stepper buttons.
+ * Uses 5 clear, number-free speed presets:
+ * Sangat Lambat, Lambat, Normal, Cepat, Sangat Cepat.
  */
 object TtsSettingsDialog {
 
     private const val SAMPLE_PHRASE =
         "Ini adalah contoh kecepatan suara navigasi Orion. Lurus sepuluh langkah, lalu belok kanan."
+
+    private data class SpeedLevel(val label: String, val rate: Float)
+
+    private val LEVELS = listOf(
+        SpeedLevel("Sangat Lambat", 0.55f),
+        SpeedLevel("Lambat", 0.75f),
+        SpeedLevel("Normal", 0.9f),
+        SpeedLevel("Cepat", 1.25f),
+        SpeedLevel("Sangat Cepat", 1.6f)
+    )
+
+    private fun rateToIndex(rate: Float): Int {
+        var bestIdx = 2 // Normal
+        var bestDiff = Float.MAX_VALUE
+        LEVELS.forEachIndexed { idx, level ->
+            val diff = abs(rate - level.rate)
+            if (diff < bestDiff) {
+                bestDiff = diff
+                bestIdx = idx
+            }
+        }
+        return bestIdx
+    }
 
     fun show(
         context: Context,
@@ -35,6 +58,7 @@ object TtsSettingsDialog {
         val slider = view.findViewById<Slider>(R.id.sliderTtsSpeed)
         val btnSlowDown = view.findViewById<MaterialButton>(R.id.btnTtsSlowDown)
         val btnSpeedUp = view.findViewById<MaterialButton>(R.id.btnTtsSpeedUp)
+        val btnPresetVerySlow = view.findViewById<MaterialButton>(R.id.btnPresetVerySlow)
         val btnPresetSlow = view.findViewById<MaterialButton>(R.id.btnPresetSlow)
         val btnPresetNormal = view.findViewById<MaterialButton>(R.id.btnPresetNormal)
         val btnPresetFast = view.findViewById<MaterialButton>(R.id.btnPresetFast)
@@ -43,7 +67,8 @@ object TtsSettingsDialog {
         val btnReset = view.findViewById<MaterialButton>(R.id.btnResetTtsSpeed)
 
         val initialRate = TTSManager.getSavedSpeechRate(context)
-        var selectedRate = initialRate
+        var selectedIndex = rateToIndex(initialRate)
+        var selectedRate = LEVELS[selectedIndex].rate
         var isSaved = false
 
         val primaryColor = ContextCompat.getColor(context, R.color.primary)
@@ -52,34 +77,36 @@ object TtsSettingsDialog {
         val whiteColor = ContextCompat.getColor(context, R.color.white)
         val borderColor = ContextCompat.getColor(context, R.color.glass_border)
 
-        val presets = listOf(
-            btnPresetSlow to 0.7f,
-            btnPresetNormal to 0.9f,
-            btnPresetFast to 1.3f,
-            btnPresetVeryFast to 1.7f
+        val presetButtons = listOf(
+            btnPresetVerySlow,
+            btnPresetSlow,
+            btnPresetNormal,
+            btnPresetFast,
+            btnPresetVeryFast
         )
 
-        fun updateUi(rate: Float, fromSlider: Boolean = false) {
-            val clamped = TTSManager.clampSpeechRate(rate)
-            selectedRate = clamped
-            tvSpeedValue.text = TTSManager.getSpeechRateLabel(clamped)
+        fun updateUi(index: Int, fromSlider: Boolean = false) {
+            val clampedIdx = index.coerceIn(0, LEVELS.lastIndex)
+            selectedIndex = clampedIdx
+            selectedRate = LEVELS[clampedIdx].rate
+            tvSpeedValue.text = LEVELS[clampedIdx].label
             if (!fromSlider) {
-                slider.value = clamped
+                slider.value = clampedIdx.toFloat()
             }
 
-            presets.forEach { (btn, presetVal) ->
-                val isSelected = abs(clamped - presetVal) < 0.05f
+            presetButtons.forEachIndexed { idx, btn ->
+                val isSelected = idx == clampedIdx
                 btn.backgroundTintList = ColorStateList.valueOf(if (isSelected) primaryColor else cardBgColor)
                 btn.setTextColor(if (isSelected) whiteColor else textPrimaryColor)
                 btn.strokeColor = ColorStateList.valueOf(if (isSelected) primaryColor else borderColor)
             }
         }
 
-        updateUi(initialRate)
+        updateUi(selectedIndex)
 
         slider.addOnChangeListener { _, value, fromUser ->
             if (fromUser) {
-                updateUi(value, fromSlider = true)
+                updateUi(value.toInt(), fromSlider = true)
             }
         }
 
@@ -87,28 +114,28 @@ object TtsSettingsDialog {
             override fun onStartTrackingTouch(slider: Slider) {}
 
             override fun onStopTrackingTouch(slider: Slider) {
-                val rate = TTSManager.clampSpeechRate(slider.value)
-                updateUi(rate, fromSlider = true)
-                onPreviewSpeak("Kecepatan ${TTSManager.getSpeechRateLabel(rate)}", rate)
+                val idx = slider.value.toInt().coerceIn(0, LEVELS.lastIndex)
+                updateUi(idx, fromSlider = true)
+                onPreviewSpeak("Kecepatan ${LEVELS[idx].label}", LEVELS[idx].rate)
             }
         })
 
         btnSlowDown.setOnClickListener {
-            val next = TTSManager.clampSpeechRate(selectedRate - 0.1f)
-            updateUi(next)
-            onPreviewSpeak("Kecepatan ${TTSManager.getSpeechRateLabel(next)}", next)
+            val nextIdx = (selectedIndex - 1).coerceAtLeast(0)
+            updateUi(nextIdx)
+            onPreviewSpeak("Kecepatan ${LEVELS[nextIdx].label}", LEVELS[nextIdx].rate)
         }
 
         btnSpeedUp.setOnClickListener {
-            val next = TTSManager.clampSpeechRate(selectedRate + 0.1f)
-            updateUi(next)
-            onPreviewSpeak("Kecepatan ${TTSManager.getSpeechRateLabel(next)}", next)
+            val nextIdx = (selectedIndex + 1).coerceAtMost(LEVELS.lastIndex)
+            updateUi(nextIdx)
+            onPreviewSpeak("Kecepatan ${LEVELS[nextIdx].label}", LEVELS[nextIdx].rate)
         }
 
-        presets.forEach { (btn, presetVal) ->
+        presetButtons.forEachIndexed { idx, btn ->
             btn.setOnClickListener {
-                updateUi(presetVal)
-                onPreviewSpeak(SAMPLE_PHRASE, presetVal)
+                updateUi(idx)
+                onPreviewSpeak(SAMPLE_PHRASE, LEVELS[idx].rate)
             }
         }
 
@@ -117,9 +144,9 @@ object TtsSettingsDialog {
         }
 
         btnReset.setOnClickListener {
-            val def = SplashActivity.DEFAULT_TTS_SPEECH_RATE
-            updateUi(def)
-            onPreviewSpeak("Kecepatan suara direset ke normal, ${TTSManager.getSpeechRateLabel(def)}", def)
+            val defIdx = rateToIndex(SplashActivity.DEFAULT_TTS_SPEECH_RATE)
+            updateUi(defIdx)
+            onPreviewSpeak("Kecepatan suara direset ke ${LEVELS[defIdx].label}", LEVELS[defIdx].rate)
         }
 
         val dialog = AlertDialog.Builder(context)
@@ -128,8 +155,7 @@ object TtsSettingsDialog {
                 isSaved = true
                 TTSManager.saveSpeechRate(context, selectedRate)
                 onSaved(selectedRate)
-                val msg = "Kecepatan suara disimpan ke ${TTSManager.getSpeechRateLabel(selectedRate)}"
-                onPreviewSpeak(msg, selectedRate)
+                val msg = "Kecepatan suara disimpan ke ${LEVELS[selectedIndex].label}"
                 Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton("Batal") { d, _ ->
@@ -146,4 +172,3 @@ object TtsSettingsDialog {
         dialog.show()
     }
 }
-

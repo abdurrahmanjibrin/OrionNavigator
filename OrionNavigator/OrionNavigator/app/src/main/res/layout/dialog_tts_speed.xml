@@ -11,20 +11,22 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="🗣️ Kecepatan Suara (TTS)"
+        android:text="Kecepatan Suara"
         android:textSize="20sp"
-        android:textStyle="bold"
+        android:fontFamily="sans-serif-medium"
+        android:letterSpacing="-0.02"
+        android:accessibilityHeading="true"
         android:textColor="@color/text_primary" />
 
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
-        android:text="Atur kecepatan bicara panduan navigasi dan pembaca layar Orion seperti pengaturan aksesibilitas."
+        android:text="Atur kecepatan bicara panduan navigasi dan pembaca layar Orion."
         android:textSize="13sp"
         android:textColor="@color/text_secondary" />
 
-    <!-- Current Speed Badge -->
+    <!-- Current Speed Badge (No Numbers) -->
     <TextView
         android:id="@+id/tvTtsSpeedValue"
         android:layout_width="match_parent"
@@ -32,14 +34,14 @@
         android:layout_marginTop="16dp"
         android:padding="12dp"
         android:gravity="center"
-        android:text="0.9x (Normal)"
+        android:text="Normal"
         android:textSize="18sp"
-        android:textStyle="bold"
-        android:textColor="@color/primary_dark"
-        android:background="@color/gradient_end"
+        android:fontFamily="sans-serif-medium"
+        android:textColor="@color/primary"
+        android:background="@drawable/bg_glass_badge"
         android:accessibilityLiveRegion="polite" />
 
-    <!-- Slider with Accessible - / + Stepper Buttons -->
+    <!-- 5-Step Discrete Slider with Accessible - / + Stepper Buttons -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -69,14 +71,15 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:layout_marginHorizontal="6dp"
-            android:valueFrom="0.5"
-            android:valueTo="2.0"
-            android:value="0.9"
-            android:stepSize="0.1"
-            android:contentDescription="Penggeser kecepatan suara dari 0.5 kali sampai 2.0 kali"
+            android:valueFrom="0"
+            android:valueTo="4"
+            android:value="2"
+            android:stepSize="1"
+            android:contentDescription="Penggeser kecepatan suara dari sangat lambat sampai sangat cepat"
+            app:labelBehavior="gone"
             app:thumbColor="@color/primary"
             app:trackColorActive="@color/primary"
-            app:trackColorInactive="@color/glass_border" />
+            app:trackColorInactive="@color/background_tertiary" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnTtsSpeedUp"
@@ -96,7 +99,7 @@
 
     </LinearLayout>
 
-    <!-- Min / Max Labels -->
+    <!-- Min / Max Labels (No Numbers) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -109,27 +112,27 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="0.5x Lambat"
+            android:text="Sangat Lambat"
             android:textSize="11sp"
             android:textColor="@color/text_secondary" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="2.0x Cepat"
+            android:text="Sangat Cepat"
             android:textSize="11sp"
             android:textColor="@color/text_secondary" />
 
     </LinearLayout>
 
-    <!-- Quick Presets -->
+    <!-- 5 Quick Presets (No Numbers) -->
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
-        android:text="Pilihan Cepat:"
+        android:text="Pilih Kecepatan:"
         android:textSize="12sp"
-        android:textStyle="bold"
+        android:fontFamily="sans-serif-medium"
         android:textColor="@color/text_secondary" />
 
     <LinearLayout
@@ -139,59 +142,88 @@
         android:orientation="horizontal">
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnPresetVerySlow"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="3dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:paddingHorizontal="2dp"
+            android:text="Sangat\nLambat"
+            android:textAllCaps="false"
+            android:textSize="10sp"
+            android:textColor="@color/text_primary"
+            android:contentDescription="Atur kecepatan sangat lambat"
+            app:cornerRadius="10dp" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnPresetSlow"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="52dp"
             android:layout_weight="1"
-            android:layout_marginEnd="4dp"
-            android:paddingHorizontal="4dp"
-            android:text="0.7x\nLambat"
-            android:textSize="11sp"
+            android:layout_marginHorizontal="2dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:paddingHorizontal="2dp"
+            android:text="Lambat"
+            android:textAllCaps="false"
+            android:textSize="10sp"
             android:textColor="@color/text_primary"
-            android:contentDescription="Atur ke 0.7 kali, lambat"
+            android:contentDescription="Atur kecepatan lambat"
             app:cornerRadius="10dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnPresetNormal"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="52dp"
             android:layout_weight="1"
             android:layout_marginHorizontal="2dp"
-            android:paddingHorizontal="4dp"
-            android:text="0.9x\nNormal"
-            android:textSize="11sp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:paddingHorizontal="2dp"
+            android:text="Normal"
+            android:textAllCaps="false"
+            android:textSize="10sp"
             android:textColor="@color/text_primary"
-            android:contentDescription="Atur ke 0.9 kali, normal"
+            android:contentDescription="Atur kecepatan normal"
             app:cornerRadius="10dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnPresetFast"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="52dp"
             android:layout_weight="1"
             android:layout_marginHorizontal="2dp"
-            android:paddingHorizontal="4dp"
-            android:text="1.3x\nCepat"
-            android:textSize="11sp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:paddingHorizontal="2dp"
+            android:text="Cepat"
+            android:textAllCaps="false"
+            android:textSize="10sp"
             android:textColor="@color/text_primary"
-            android:contentDescription="Atur ke 1.3 kali, cepat"
+            android:contentDescription="Atur kecepatan cepat"
             app:cornerRadius="10dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnPresetVeryFast"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="52dp"
             android:layout_weight="1"
-            android:layout_marginStart="4dp"
-            android:paddingHorizontal="4dp"
-            android:text="1.7x\nKilat"
-            android:textSize="11sp"
+            android:layout_marginStart="3dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:paddingHorizontal="2dp"
+            android:text="Sangat\nCepat"
+            android:textAllCaps="false"
+            android:textSize="10sp"
             android:textColor="@color/text_primary"
-            android:contentDescription="Atur ke 1.7 kali, sangat cepat"
+            android:contentDescription="Atur kecepatan sangat cepat"
             app:cornerRadius="10dp" />
 
     </LinearLayout>
@@ -209,10 +241,10 @@
             android:layout_height="48dp"
             android:layout_weight="1.5"
             android:layout_marginEnd="6dp"
-            android:text="🔊 Putar Contoh"
+            android:text="Putar Contoh"
             android:textSize="13sp"
             android:textColor="@color/white"
-            android:contentDescription="Putar contoh suara navigasi dengan kecepatan ini"
+            android:contentDescription="Putar contoh suara"
             app:backgroundTint="@color/primary"
             app:cornerRadius="12dp" />
 
@@ -223,13 +255,12 @@
             android:layout_height="48dp"
             android:layout_weight="1"
             android:layout_marginStart="6dp"
-            android:text="↺ Reset"
+            android:text="Reset"
             android:textSize="13sp"
             android:textColor="@color/text_primary"
-            android:contentDescription="Reset kecepatan suara ke bawaan normal 0.9 kali"
+            android:contentDescription="Reset kecepatan suara ke normal"
             app:cornerRadius="12dp" />
 
     </LinearLayout>
 
 </LinearLayout>
-

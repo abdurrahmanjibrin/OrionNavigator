@@ -2,7 +2,7 @@
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0A1628"
+    android:background="@color/background_primary"
     android:fillViewport="true">
 
     <LinearLayout
@@ -16,7 +16,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="🧭 Pengujian Sensor Kompas &amp; Gyro"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/text_primary"
             android:textSize="20sp"
             android:textStyle="bold"
             android:gravity="center"
@@ -26,7 +26,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Uji respons sensor: Gerakkan HP ke atas/bawah (pitch) vs putar badan ke kiri/kanan (yaw)."
-            android:textColor="#94A3B8"
+            android:textColor="@color/text_secondary"
             android:textSize="12sp"
             android:gravity="center"
             android:layout_marginBottom="16dp" />
@@ -44,7 +44,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="🎮 GYRO ONLY (Game Rotation Vector)"
-                android:textColor="#00E5FF"
+                android:textColor="@color/primary"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 android:layout_marginBottom="4dp" />
@@ -53,7 +53,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Bebas magnet • Respons HANYA Kiri/Kanan • Kebal Naik/Turun"
-                android:textColor="#80D8FF"
+                android:textColor="@color/text_secondary"
                 android:textSize="11sp"
                 android:layout_marginBottom="8dp" />
 
@@ -62,7 +62,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="0°"
-                android:textColor="#00E5FF"
+                android:textColor="@color/primary"
                 android:textSize="48sp"
                 android:textStyle="bold"
                 android:gravity="center" />
@@ -72,7 +72,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Utara (Relatif 0°)"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/text_primary"
                 android:textSize="15sp"
                 android:gravity="center"
                 android:layout_marginBottom="12dp" />
@@ -121,7 +121,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Pitch (Condong Atas/Bawah): 0°"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/text_primary"
                 android:textSize="14sp" />
 
             <TextView
@@ -129,7 +129,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Roll (Miring Kiri/Kanan): 0°"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/text_primary"
                 android:textSize="14sp" />
 
             <TextView
@@ -176,7 +176,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="--"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/text_primary"
                 android:textSize="14sp"
                 android:gravity="center" />
         </LinearLayout>
@@ -214,7 +214,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="--"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/text_primary"
                 android:textSize="14sp"
                 android:gravity="center" />
         </LinearLayout>
@@ -242,7 +242,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Miringkan HP untuk menguji stabilitas"
-                android:textColor="#94A3B8"
+                android:textColor="@color/text_secondary"
                 android:textSize="12sp"
                 android:gravity="center"
                 android:layout_marginTop="2dp" />

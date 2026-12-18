@@ -2480,3 +2480,127 @@ button {
     gap: 10px;
   }
 }
+
+/* ============================================
+   v2.0 RELEASE HIGHLIGHTS & APPLE-DESIGN POLISH
+   ============================================ */
+.whats-new {
+  padding: var(--section-padding);
+  background: var(--bg-secondary);
+}
+
+.release-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
+}
+
+.release-card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(25, 118, 210, 0.14);
+  border-radius: var(--radius-md);
+  padding: 28px;
+  box-shadow: 0 8px 32px rgba(25, 118, 210, 0.08);
+  transition: transform 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out);
+}
+
+.release-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 36px rgba(25, 118, 210, 0.14);
+}
+
+.release-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(25, 118, 210, 0.1);
+  color: var(--primary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  margin-bottom: 12px;
+}
+
+.release-card h3 {
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+}
+
+.release-card p {
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+  line-height: 1.65;
+}
+
+.version-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  margin-bottom: 18px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(12px);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--white);
+}
+
+.version-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #30D158;
+  box-shadow: 0 0 8px rgba(48, 209, 88, 0.8);
+}
+
+/* Instant pointer-down tactile feedback (apple-design §1) */
+.btn-primary:active,
+.btn-secondary:active,
+.download-btn:active,
+.nav-cta:active,
+.ypab-link-btn:active,
+.back-to-top:active {
+  transform: scale(0.97);
+  transition: transform 100ms ease-out;
+}
+
+@media (max-width: 768px) {
+  .release-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .release-card {
+    padding: 22px;
+  }
+}
+
+/* Reduced motion & reduced transparency accessibility (apple-design §14) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 150ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .reveal,
+  .reveal-left,
+  .reveal-right,
+  .reveal-scale,
+  .stagger-children > * {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

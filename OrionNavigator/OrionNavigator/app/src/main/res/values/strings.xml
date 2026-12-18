@@ -111,13 +111,13 @@
     <string name="tunanetra_subtitle">Mode Pengguna Tunanetra</string>
     <string name="generate_code">Buat Kode Hubung</string>
     
-    <!-- TTS Accessibility -->
-    <string name="tts_toggle_location">Tekan untuk mengaktifkan atau menonaktifkan berbagi lokasi</string>
-    <string name="tts_generate_code">Tekan untuk membuat kode hubung bagi pendamping</string>
-    <string name="tts_disconnect">Tekan untuk memutuskan hubungan dengan pendamping</string>
-    <string name="tts_logout">Tekan untuk keluar dan mengganti peran</string>
+    <!-- TTS Accessibility (concise, role-free labels per talkbackGuide.md §3) -->
+    <string name="tts_toggle_location">Bagikan lokasi</string>
+    <string name="tts_generate_code">Buat kode hubung</string>
+    <string name="tts_disconnect">Putuskan hubungan</string>
+    <string name="tts_logout">Keluar dan ganti peran</string>
     <string name="tts_enter_code">Masukkan kode 6 digit dari pengguna tunanetra</string>
-    <string name="tts_connect">Tekan untuk menghubungkan dengan pengguna</string>
+    <string name="tts_connect">Hubungkan</string>
     
     <!-- Safe Zones / Geofence -->
     <string name="safe_zones">Zona Aman</string>
@@ -141,7 +141,7 @@
     <string name="radius_format">Radius: %1$dm</string>
     <string name="cancel">Batal</string>
     <string name="save">Simpan</string>
-    <string name="tts_safe_zones">Tekan untuk mengatur zona aman</string>
+    <string name="tts_safe_zones">Zona aman</string>
     
     <!-- Zone Alert Notifications -->
     <string name="zone_exit_title">Keluar Zona Aman</string>
@@ -155,7 +155,7 @@
     <string name="camera_ai_description">Deteksi objek dengan kamera</string>
     <string name="status_detecting">Mendeteksi objek…</string>
     <string name="status_no_object">Tidak ada objek terdeteksi</string>
-    <string name="toggle_sound">Toggle Suara</string>
+    <string name="toggle_sound">Suara deteksi</string>
     <string name="sound_on">Suara Aktif</string>
     <string name="sound_off">Suara Nonaktif</string>
     <string name="camera_permission_needed">Izin kamera diperlukan untuk mendeteksi objek</string>
@@ -163,6 +163,12 @@
     <string name="camera_error">Gagal membuka kamera</string>
     <string name="back">Kembali</string>
     <string name="camera_ai_active">Kamera AI diaktifkan. Arahkan kamera ke objek untuk mendeteksi.</string>
+    <string name="switch_camera">Ganti kamera</string>
+    <string name="switch_to_front_camera">Ganti ke kamera depan</string>
+    <string name="switch_to_back_camera">Ganti ke kamera belakang</string>
+    <string name="front_camera_active">Kamera depan aktif</string>
+    <string name="back_camera_active">Kamera belakang aktif</string>
+    <string name="switch_camera_unavailable">Kamera lain tidak tersedia di perangkat ini</string>
     
     <!-- Tunanetra Home -->
     <string name="feature_live_location">Live Location</string>

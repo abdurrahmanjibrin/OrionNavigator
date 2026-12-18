@@ -76,6 +76,7 @@ Penjelasan intent:
 - OPEN_NAVIGATION: Buka fitur navigasi kompas
 - OPEN_CAMERA: Buka fitur kamera AI / deteksi objek
 - DESCRIBE_SCENE: Minta deskripsi apa yang ada di depan kamera
+- SWITCH_CAMERA: Ganti antara kamera depan dan kamera belakang
 - TOGGLE_SOUND_ON: Nyalakan suara
 - TOGGLE_SOUND_OFF: Matikan suara
 - CHECK_LOCATION: Cek lokasi saat ini / tanya di mana posisi saat ini / saya di mana

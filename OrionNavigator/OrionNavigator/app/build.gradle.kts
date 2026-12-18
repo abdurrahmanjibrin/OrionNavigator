@@ -15,8 +15,8 @@ android {
         applicationId = "com.orion.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0-MVP"
+        versionCode = 2
+        versionName = "2.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -93,6 +93,9 @@ dependencies {
     
     // ViewPager2 - for swipeable navigation/camera pages
     implementation("androidx.viewpager2:viewpager2:1.0.0")
+
+    // DynamicAnimation - Spring physics for interruptible, fluid motion
+    implementation("androidx.dynamicanimation:dynamicanimation:1.0.0")
     
 
 

@@ -1,5 +1,8 @@
 package com.orion.app.ui
 
+import com.orion.app.ui.motion.FluidMotion
+import com.orion.app.ui.motion.OrionUiPrefs
+
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -79,6 +82,7 @@ class PendampingActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         Configuration.getInstance().userAgentValue = packageName
         
         setContentView(R.layout.activity_pendamping)
+        FluidMotion.attachInteractiveSpringsIn(window.decorView)
         
         initViews()
         setupMap()
@@ -150,7 +154,7 @@ class PendampingActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(utteranceId: String?) {}
                 override fun onDone(utteranceId: String?) {
-                    if (utteranceId == "welcome" && linkedChildId == null) {
+                    if (utteranceId == "welcome" && linkedChildId == null && OrionUiPrefs.shouldSpeakUi(this@PendampingActivity)) {
                         runOnUiThread {
                             tts?.speak(
                                 "Masukkan kode 6 digit yang diberikan oleh pengguna tunanetra untuk terhubung.",
@@ -165,12 +169,14 @@ class PendampingActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 override fun onError(utteranceId: String?) {}
             })
             
-            tts?.speak(
-                "Halaman pendamping. Orion Navigator.",
-                TextToSpeech.QUEUE_FLUSH,
-                null,
-                "welcome"
-            )
+            if (OrionUiPrefs.shouldSpeakUi(this)) {
+                tts?.speak(
+                    "Halaman pendamping. Orion Navigator.",
+                    TextToSpeech.QUEUE_FLUSH,
+                    null,
+                    "welcome"
+                )
+            }
         }
     }
     
@@ -180,6 +186,7 @@ class PendampingActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     
     private fun speakAndVibrate(text: String) {
         vibrator?.vibrate(100)
+        if (!OrionUiPrefs.shouldSpeakUi(this)) return
         tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "feedback")
     }
     

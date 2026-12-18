@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Tunanetra Home Screen — No-Scroll, Responsive Layout
-    Struktur: ConstraintLayout dengan guideline persentase agar muat di semua ukuran layar
-    Semua ID: cardLiveLocation, cardNavigation, cardCameraAI, btnLogout, btnSettings, btnWakeWord, btnMic
+    Tunanetra Home Screen — Apple-inspired grouped surfaces, optical typography,
+    translucent floating top bar, and clear hierarchy.
+    Preserves all view IDs: cardBeaconPanel, cardLiveLocation, cardNavigation,
+    cardCameraAI, cardTtsSpeed, btnLogout, btnSettings, btnWakeWord, btnMic,
+    btnCheckLocation, btnLocationDetail, tvBeaconCount, tvBeaconName,
+    tvBeaconRssi, progressBeaconRssi, tvHomeTtsSpeedBadge, tvTitle.
 -->
 <androidx.constraintlayout.widget.ConstraintLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
@@ -10,11 +13,11 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_gradient_blue_white"
+    android:background="@color/background_primary"
     tools:context=".ui.TunanetraActivity">
 
     <!-- ============================================================
-         GUIDELINES — membagi layar secara proporsional
+         GUIDELINES
          ============================================================ -->
     <androidx.constraintlayout.widget.Guideline
         android:id="@+id/guideTop"
@@ -28,61 +31,57 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        app:layout_constraintGuide_percent="0.20" />
+        app:layout_constraintGuide_percent="0.16" />
 
     <androidx.constraintlayout.widget.Guideline
         android:id="@+id/guideBeaconBottom"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        app:layout_constraintGuide_percent="0.40" />
+        app:layout_constraintGuide_percent="0.42" />
 
     <androidx.constraintlayout.widget.Guideline
         android:id="@+id/guideCardsBottom"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        app:layout_constraintGuide_percent="0.93" />
+        app:layout_constraintGuide_percent="0.935" />
 
     <!-- ============================================================
-         TOP BAR — Logout icon (kiri) + Logo+Title (tengah) + Mic (kanan)
+         TOP BAR — Translucent Material Controls + Optical Title
          ============================================================ -->
-
-    <!-- Logout icon button — kiri atas -->
     <ImageButton
         android:id="@+id/btnLogout"
         android:layout_width="48dp"
         android:layout_height="48dp"
-        android:layout_marginStart="12dp"
-        android:layout_marginTop="4dp"
+        android:layout_marginStart="16dp"
         android:src="@drawable/ic_exit"
         android:background="@drawable/bg_beacon_panel"
         android:padding="10dp"
         android:scaleType="fitCenter"
+        app:tint="@color/text_primary"
         android:contentDescription="@string/tts_logout"
         android:importantForAccessibility="yes"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toTopOf="@id/guideHeaderBottom" />
 
-    <!-- Settings icon button — sebelah logout -->
     <ImageButton
         android:id="@+id/btnSettings"
         android:layout_width="48dp"
         android:layout_height="48dp"
-        android:layout_marginStart="8dp"
-        android:layout_marginTop="4dp"
+        android:layout_marginStart="6dp"
         android:src="@drawable/ic_settings"
         android:background="@drawable/bg_beacon_panel"
         android:padding="10dp"
         android:scaleType="fitCenter"
+        app:tint="@color/text_primary"
         android:contentDescription="Pengaturan"
         android:importantForAccessibility="yes"
         app:layout_constraintStart_toEndOf="@id/btnLogout"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toTopOf="@id/guideHeaderBottom" />
 
-    <!-- Header center: Logo + Title -->
     <LinearLayout
         android:id="@+id/layoutHeader"
         android:layout_width="0dp"
@@ -96,90 +95,93 @@
         app:layout_constraintBottom_toTopOf="@id/guideHeaderBottom">
 
         <ImageView
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
             android:src="@drawable/ic_orion_logo"
             android:contentDescription=""
             android:importantForAccessibility="no"
-            app:tint="#FFFFFF" />
+            app:tint="@color/primary" />
 
         <TextView
             android:id="@+id/tvTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
             android:text="@string/tunanetra_home_title"
-            android:textColor="#FFFFFF"
-            android:textSize="18sp"
-            android:textStyle="bold"
+            android:textColor="@color/text_primary"
+            android:textSize="17sp"
+            android:fontFamily="sans-serif-medium"
+            android:letterSpacing="-0.02"
             android:gravity="center"
-            android:importantForAccessibility="no" />
+            android:accessibilityHeading="true"
+            android:importantForAccessibility="yes" />
 
     </LinearLayout>
 
-    <!-- Wake Word toggle button — kanan atas -->
     <ImageButton
         android:id="@+id/btnWakeWord"
         android:layout_width="48dp"
         android:layout_height="48dp"
-        android:layout_marginEnd="8dp"
-        android:layout_marginTop="4dp"
+        android:layout_marginEnd="6dp"
         android:src="@drawable/ic_wakeword_off"
         android:background="@drawable/bg_beacon_panel"
         android:padding="10dp"
         android:scaleType="fitCenter"
-        android:contentDescription="Hello Orion"
+        app:tint="@color/text_primary"
+        android:contentDescription="Perintah suara Hello Orion, nonaktif"
         android:importantForAccessibility="yes"
         app:layout_constraintEnd_toStartOf="@id/btnMic"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toTopOf="@id/guideHeaderBottom" />
 
-    <!-- Direct Mic button — kanan atas ujung -->
     <ImageButton
         android:id="@+id/btnMic"
         android:layout_width="48dp"
         android:layout_height="48dp"
-        android:layout_marginEnd="12dp"
-        android:layout_marginTop="4dp"
+        android:layout_marginEnd="16dp"
         android:src="@drawable/ic_mic"
-        android:background="@drawable/bg_beacon_panel"
+        android:background="@drawable/bg_button_primary"
         android:padding="10dp"
         android:scaleType="fitCenter"
-        android:contentDescription="Voice command"
+        app:tint="@color/white"
+        android:contentDescription="Perintah suara"
         android:importantForAccessibility="yes"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toTopOf="@id/guideHeaderBottom" />
 
     <!-- ============================================================
-         BEACON PANEL
+         HERO BEACON PANEL
          ============================================================ -->
     <LinearLayout
         android:id="@+id/cardBeaconPanel"
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:orientation="vertical"
-        android:background="@drawable/bg_beacon_panel"
-        android:padding="12dp"
+        android:background="@drawable/bg_hero_beacon"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="14dp"
         android:layout_marginStart="16dp"
         android:layout_marginEnd="16dp"
         android:layout_marginTop="4dp"
+        android:layout_marginBottom="6dp"
         android:clickable="true"
         android:focusable="true"
-        android:foreground="?android:attr/selectableItemBackground"
-        android:contentDescription="Posisi saat ini. Ketuk untuk mendengar lokasi di sekitar Anda."
+        android:elevation="3dp"
+        android:importantForAccessibility="no"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="@id/guideHeaderBottom"
         app:layout_constraintBottom_toTopOf="@id/guideBeaconBottom">
 
-        <!-- Row: icon + label + count -->
+        <!-- Row: icon + label + count (hidden from TalkBack to avoid raw beacon count noise) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical"
             android:layout_marginBottom="6dp"
-            android:importantForAccessibility="no">
+            android:importantForAccessibility="noHideDescendants">
 
             <ImageView
                 android:layout_width="16dp"
@@ -195,9 +197,10 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="Posisi Saat Ini"
-                android:textColor="#CCFFFFFF"
-                android:textSize="11sp"
-                android:letterSpacing="0.05"
+                android:textColor="#E6FFFFFF"
+                android:textSize="12sp"
+                android:fontFamily="sans-serif-medium"
+                android:letterSpacing="0.01"
                 android:importantForAccessibility="no" />
 
             <TextView
@@ -205,7 +208,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="0 beacon"
-                android:textColor="#AAFFFFFF"
+                android:textColor="#CCFFFFFF"
                 android:textSize="11sp"
                 android:importantForAccessibility="no"
                 tools:text="3 beacon" />
@@ -214,7 +217,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text=" • Ketuk untuk Cek"
-                android:textColor="#80FFFFFF"
+                android:textColor="#99FFFFFF"
                 android:textSize="11sp"
                 android:importantForAccessibility="no" />
 
@@ -225,29 +228,31 @@
             android:id="@+id/tvBeaconName"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Mencari sinyal beacon..."
+            android:text="Mencari sinyal beacon"
             android:textColor="#FFFFFF"
-            android:textSize="15sp"
-            android:textStyle="bold"
-            android:layout_marginBottom="6dp"
-            android:contentDescription="Posisi: Mencari sinyal beacon"
+            android:textSize="17sp"
+            android:fontFamily="sans-serif-medium"
+            android:letterSpacing="-0.015"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:layout_marginBottom="8dp"
             tools:text="Ruang 101 — Lantai 1" />
 
-        <!-- RSSI row -->
+        <!-- RSSI row (diagnostic, hidden from TalkBack) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:layout_marginBottom="4dp"
-            android:importantForAccessibility="no">
+            android:layout_marginBottom="5dp"
+            android:importantForAccessibility="noHideDescendants">
 
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="Kekuatan Sinyal"
-                android:textColor="#AAFFFFFF"
+                android:textColor="#CCFFFFFF"
                 android:textSize="11sp"
                 android:importantForAccessibility="no" />
 
@@ -256,8 +261,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="-- dBm"
-                android:textColor="#CCFFFFFF"
+                android:textColor="#E6FFFFFF"
                 android:textSize="11sp"
+                android:fontFamily="sans-serif-medium"
                 android:importantForAccessibility="no"
                 tools:text="-62 dBm" />
 
@@ -270,7 +276,8 @@
             android:layout_height="6dp"
             android:progress="0"
             android:max="100"
-            android:progressDrawable="@drawable/bg_rssi_progress"
+            android:progressTint="#FFFFFF"
+            android:progressBackgroundTint="#40FFFFFF"
             android:importantForAccessibility="no"
             tools:progress="65" />
 
@@ -279,56 +286,56 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:layout_marginTop="8dp">
+            android:layout_marginTop="10dp">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnCheckLocation"
                 android:layout_width="0dp"
-                android:layout_height="36dp"
+                android:layout_height="48dp"
                 android:layout_weight="1"
-                android:layout_marginEnd="4dp"
+                android:layout_marginEnd="6dp"
                 android:text="Cek Posisi"
                 android:textColor="#FFFFFF"
-                android:textSize="11sp"
+                android:textSize="12sp"
+                android:fontFamily="sans-serif-medium"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:padding="0dp"
-                app:cornerRadius="8dp"
-                app:backgroundTint="#40FFFFFF"
+                app:cornerRadius="12dp"
+                app:backgroundTint="#33FFFFFF"
                 app:icon="@drawable/ic_beacon"
-                app:iconSize="14dp"
+                app:iconSize="15dp"
                 app:iconTint="#FFFFFF"
-                app:iconGravity="textStart"
-                android:contentDescription="Cek posisi Anda saat ini" />
+                app:iconGravity="textStart" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnLocationDetail"
                 android:layout_width="0dp"
-                android:layout_height="36dp"
+                android:layout_height="48dp"
                 android:layout_weight="1"
-                android:layout_marginStart="4dp"
+                android:layout_marginStart="6dp"
                 android:text="Detail Tempat"
                 android:textColor="#FFFFFF"
-                android:textSize="11sp"
+                android:textSize="12sp"
+                android:fontFamily="sans-serif-medium"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:padding="0dp"
-                app:cornerRadius="8dp"
-                app:backgroundTint="#600D47A1"
-                app:strokeColor="#8090CAF9"
+                app:cornerRadius="12dp"
+                app:backgroundTint="#24000000"
+                app:strokeColor="#4DFFFFFF"
                 app:strokeWidth="1dp"
                 app:icon="@android:drawable/ic_dialog_info"
-                app:iconSize="14dp"
+                app:iconSize="15dp"
                 app:iconTint="#FFFFFF"
-                app:iconGravity="textStart"
-                android:contentDescription="Detail informasi tempat saat ini" />
+                app:iconGravity="textStart" />
 
         </LinearLayout>
 
     </LinearLayout>
 
     <!-- ============================================================
-         FEATURE CARDS — mengisi sisa layar secara proporsional
+         FEATURE CARDS — Apple Grouped Surface Hierarchy
          ============================================================ -->
     <ScrollView
         android:layout_width="0dp"
@@ -338,7 +345,7 @@
         android:overScrollMode="never"
         android:layout_marginStart="16dp"
         android:layout_marginEnd="16dp"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="6dp"
         android:importantForAccessibility="no"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
@@ -346,340 +353,361 @@
         app:layout_constraintBottom_toTopOf="@id/guideCardsBottom">
 
         <LinearLayout
+            android:id="@+id/layoutFeatureCards"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:importantForAccessibility="no">
 
-        <!-- CARD: Live Lokasi -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/cardLiveLocation"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="68dp"
-            android:layout_marginBottom="8dp"
-            android:clickable="true"
-            android:focusable="true"
-            app:cardCornerRadius="18dp"
-            app:cardElevation="0dp"
-            app:cardBackgroundColor="#DDFFFFFF"
-            app:strokeColor="#50FFFFFF"
-            app:strokeWidth="1dp"
-            android:contentDescription="Live Lokasi. Bagikan lokasi Anda dengan pendamping">
-
-            <LinearLayout
+            <!-- CARD: Live Lokasi -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardLiveLocation"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:paddingTop="12dp"
-                android:paddingBottom="12dp"
-                android:gravity="center_vertical"
-                android:importantForAccessibility="no">
-
-                <FrameLayout
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="@drawable/bg_status_active"
-                    android:layout_marginEnd="16dp"
-                    android:importantForAccessibility="no">
-                    <ImageView
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
-                        android:layout_gravity="center"
-                        android:src="@drawable/ic_live_location"
-                        android:contentDescription=""
-                        android:importantForAccessibility="no"
-                        app:tint="#FFFFFF" />
-                </FrameLayout>
+                android:minHeight="72dp"
+                android:layout_marginBottom="10dp"
+                android:clickable="true"
+                android:focusable="true"
+                app:cardCornerRadius="22dp"
+                app:cardElevation="1dp"
+                app:cardBackgroundColor="@color/background_card"
+                app:strokeColor="@color/chrome_hairline"
+                app:strokeWidth="1dp"
+                app:rippleColor="@color/ripple_color"
+                android:contentDescription="Live Lokasi. Bagikan lokasi dengan pendamping">
 
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:importantForAccessibility="no">
-                    <TextView
-                        android:layout_width="wrap_content"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="16dp"
+                    android:paddingVertical="14dp"
+                    android:gravity="center_vertical"
+                    android:importantForAccessibility="noHideDescendants">
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:layout_marginEnd="14dp"
+                        app:cardCornerRadius="14dp"
+                        app:cardElevation="0dp"
+                        app:strokeWidth="0dp"
+                        app:cardBackgroundColor="@color/status_active">
+
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_live_location"
+                            android:contentDescription=""
+                            android:importantForAccessibility="no"
+                            app:tint="#FFFFFF" />
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:text="Live Lokasi"
-                        android:textColor="#1565C0"
-                        android:textSize="17sp"
-                        android:textStyle="bold"
-                        android:importantForAccessibility="no" />
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="Bagikan lokasi dengan pendamping"
-                        android:textColor="#666666"
-                        android:textSize="12sp"
-                        android:importantForAccessibility="no" />
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:importantForAccessibility="no">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Live Lokasi"
+                            android:textColor="@color/text_primary"
+                            android:textSize="17sp"
+                            android:fontFamily="sans-serif-medium"
+                            android:letterSpacing="-0.015"
+                            android:importantForAccessibility="no" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Bagikan lokasi dengan pendamping"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="13sp"
+                            android:importantForAccessibility="no" />
+                    </LinearLayout>
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:src="@drawable/ic_back"
+                        android:contentDescription=""
+                        android:importantForAccessibility="no"
+                        android:rotation="180"
+                        app:tint="@color/text_tertiary" />
+
                 </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
-                <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:src="@drawable/ic_back"
-                    android:contentDescription=""
-                    android:importantForAccessibility="no"
-                    android:rotation="180"
-                    app:tint="#CCCCCC" />
-
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- CARD: Navigasi -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/cardNavigation"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="68dp"
-            android:layout_marginBottom="8dp"
-            android:clickable="true"
-            android:focusable="true"
-            app:cardCornerRadius="18dp"
-            app:cardElevation="0dp"
-            app:cardBackgroundColor="#DDFFFFFF"
-            app:strokeColor="#50FFFFFF"
-            app:strokeWidth="1dp"
-            android:contentDescription="Navigasi. Panduan arah di dalam ruangan">
-
-            <LinearLayout
+            <!-- CARD: Navigasi -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardNavigation"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:paddingTop="12dp"
-                android:paddingBottom="12dp"
-                android:gravity="center_vertical"
-                android:importantForAccessibility="no">
-
-                <FrameLayout
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="@drawable/bg_status_active"
-                    android:layout_marginEnd="16dp"
-                    android:importantForAccessibility="no">
-                    <ImageView
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
-                        android:layout_gravity="center"
-                        android:src="@drawable/ic_compass_arrow"
-                        android:contentDescription=""
-                        android:importantForAccessibility="no"
-                        app:tint="#FFFFFF" />
-                </FrameLayout>
+                android:minHeight="72dp"
+                android:layout_marginBottom="10dp"
+                android:clickable="true"
+                android:focusable="true"
+                app:cardCornerRadius="22dp"
+                app:cardElevation="1dp"
+                app:cardBackgroundColor="@color/background_card"
+                app:strokeColor="@color/chrome_hairline"
+                app:strokeWidth="1dp"
+                app:rippleColor="@color/ripple_color"
+                android:contentDescription="Navigasi. Panduan arah di dalam ruangan">
 
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:importantForAccessibility="no">
-                    <TextView
-                        android:layout_width="wrap_content"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="16dp"
+                    android:paddingVertical="14dp"
+                    android:gravity="center_vertical"
+                    android:importantForAccessibility="noHideDescendants">
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:layout_marginEnd="14dp"
+                        app:cardCornerRadius="14dp"
+                        app:cardElevation="0dp"
+                        app:strokeWidth="0dp"
+                        app:cardBackgroundColor="@color/primary">
+
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_compass_arrow"
+                            android:contentDescription=""
+                            android:importantForAccessibility="no"
+                            app:tint="#FFFFFF" />
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:text="Navigasi"
-                        android:textColor="#1565C0"
-                        android:textSize="17sp"
-                        android:textStyle="bold"
-                        android:importantForAccessibility="no" />
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="Panduan arah di dalam ruangan"
-                        android:textColor="#666666"
-                        android:textSize="12sp"
-                        android:importantForAccessibility="no" />
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:importantForAccessibility="no">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Navigasi"
+                            android:textColor="@color/text_primary"
+                            android:textSize="17sp"
+                            android:fontFamily="sans-serif-medium"
+                            android:letterSpacing="-0.015"
+                            android:importantForAccessibility="no" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Panduan arah di dalam ruangan"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="13sp"
+                            android:importantForAccessibility="no" />
+                    </LinearLayout>
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:src="@drawable/ic_back"
+                        android:contentDescription=""
+                        android:importantForAccessibility="no"
+                        android:rotation="180"
+                        app:tint="@color/text_tertiary" />
+
                 </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
-                <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:src="@drawable/ic_back"
-                    android:contentDescription=""
-                    android:importantForAccessibility="no"
-                    android:rotation="180"
-                    app:tint="#CCCCCC" />
-
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- CARD: Kamera AI -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/cardCameraAI"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="68dp"
-            android:layout_marginBottom="8dp"
-            android:clickable="true"
-            android:focusable="true"
-            app:cardCornerRadius="18dp"
-            app:cardElevation="0dp"
-            app:cardBackgroundColor="#DDFFFFFF"
-            app:strokeColor="#50FFFFFF"
-            app:strokeWidth="1dp"
-            android:contentDescription="Kamera AI. Deteksi objek di sekitar menggunakan kamera">
-
-            <LinearLayout
+            <!-- CARD: Kamera AI -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardCameraAI"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:paddingTop="12dp"
-                android:paddingBottom="12dp"
-                android:gravity="center_vertical"
-                android:importantForAccessibility="no">
-
-                <FrameLayout
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="@drawable/bg_status_active"
-                    android:layout_marginEnd="16dp"
-                    android:importantForAccessibility="no">
-                    <ImageView
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
-                        android:layout_gravity="center"
-                        android:src="@drawable/ic_camera"
-                        android:contentDescription=""
-                        android:importantForAccessibility="no"
-                        app:tint="#FFFFFF" />
-                </FrameLayout>
+                android:minHeight="72dp"
+                android:layout_marginBottom="10dp"
+                android:clickable="true"
+                android:focusable="true"
+                app:cardCornerRadius="22dp"
+                app:cardElevation="1dp"
+                app:cardBackgroundColor="@color/background_card"
+                app:strokeColor="@color/chrome_hairline"
+                app:strokeWidth="1dp"
+                app:rippleColor="@color/ripple_color"
+                android:contentDescription="Kamera AI. Deteksi objek menggunakan kamera">
 
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:importantForAccessibility="no">
-                    <TextView
-                        android:layout_width="wrap_content"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="16dp"
+                    android:paddingVertical="14dp"
+                    android:gravity="center_vertical"
+                    android:importantForAccessibility="noHideDescendants">
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:layout_marginEnd="14dp"
+                        app:cardCornerRadius="14dp"
+                        app:cardElevation="0dp"
+                        app:strokeWidth="0dp"
+                        app:cardBackgroundColor="#5856D6">
+
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_camera"
+                            android:contentDescription=""
+                            android:importantForAccessibility="no"
+                            app:tint="#FFFFFF" />
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:text="Kamera AI"
-                        android:textColor="#1565C0"
-                        android:textSize="17sp"
-                        android:textStyle="bold"
-                        android:importantForAccessibility="no" />
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="Deteksi objek menggunakan kamera"
-                        android:textColor="#666666"
-                        android:textSize="12sp"
-                        android:importantForAccessibility="no" />
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:importantForAccessibility="no">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Kamera AI"
+                            android:textColor="@color/text_primary"
+                            android:textSize="17sp"
+                            android:fontFamily="sans-serif-medium"
+                            android:letterSpacing="-0.015"
+                            android:importantForAccessibility="no" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Deteksi objek menggunakan kamera"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="13sp"
+                            android:importantForAccessibility="no" />
+                    </LinearLayout>
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:src="@drawable/ic_back"
+                        android:contentDescription=""
+                        android:importantForAccessibility="no"
+                        android:rotation="180"
+                        app:tint="@color/text_tertiary" />
+
                 </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
-                <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:src="@drawable/ic_back"
-                    android:contentDescription=""
-                    android:importantForAccessibility="no"
-                    android:rotation="180"
-                    app:tint="#CCCCCC" />
-
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- CARD: Kecepatan Suara -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/cardTtsSpeed"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="68dp"
-            android:layout_marginBottom="4dp"
-            android:clickable="true"
-            android:focusable="true"
-            app:cardCornerRadius="18dp"
-            app:cardElevation="0dp"
-            app:cardBackgroundColor="#DDFFFFFF"
-            app:strokeColor="#50FFFFFF"
-            app:strokeWidth="1dp"
-            android:contentDescription="Pengaturan Kecepatan Suara. Ketuk untuk mengatur kecepatan suara aplikasi">
-
-            <LinearLayout
+            <!-- CARD: Kecepatan Suara -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardTtsSpeed"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:paddingTop="12dp"
-                android:paddingBottom="12dp"
-                android:gravity="center_vertical"
-                android:importantForAccessibility="no">
-
-                <FrameLayout
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="@drawable/bg_status_active"
-                    android:layout_marginEnd="16dp"
-                    android:importantForAccessibility="no">
-                    <ImageView
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
-                        android:layout_gravity="center"
-                        android:src="@drawable/ic_volume_on"
-                        android:contentDescription=""
-                        android:importantForAccessibility="no"
-                        app:tint="#FFFFFF" />
-                </FrameLayout>
+                android:minHeight="72dp"
+                android:layout_marginBottom="4dp"
+                android:clickable="true"
+                android:focusable="true"
+                app:cardCornerRadius="22dp"
+                app:cardElevation="1dp"
+                app:cardBackgroundColor="@color/background_card"
+                app:strokeColor="@color/chrome_hairline"
+                app:strokeWidth="1dp"
+                app:rippleColor="@color/ripple_color"
+                android:contentDescription="Kecepatan Suara">
 
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:importantForAccessibility="no">
-                    <TextView
-                        android:layout_width="wrap_content"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="16dp"
+                    android:paddingVertical="14dp"
+                    android:gravity="center_vertical"
+                    android:importantForAccessibility="noHideDescendants">
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:layout_marginEnd="14dp"
+                        app:cardCornerRadius="14dp"
+                        app:cardElevation="0dp"
+                        app:strokeWidth="0dp"
+                        app:cardBackgroundColor="@color/status_warning">
+
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_volume_on"
+                            android:contentDescription=""
+                            android:importantForAccessibility="no"
+                            app:tint="#FFFFFF" />
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:text="Kecepatan Suara"
-                        android:textColor="#1565C0"
-                        android:textSize="17sp"
-                        android:textStyle="bold"
-                        android:importantForAccessibility="no" />
-                    <TextView
-                        android:id="@+id/tvHomeTtsSpeedBadge"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="0.9x (Normal) • Ketuk untuk Mengatur"
-                        android:textColor="#666666"
-                        android:textSize="12sp"
-                        android:importantForAccessibility="no" />
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:importantForAccessibility="no">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Kecepatan Suara"
+                            android:textColor="@color/text_primary"
+                            android:textSize="17sp"
+                            android:fontFamily="sans-serif-medium"
+                            android:letterSpacing="-0.015"
+                            android:importantForAccessibility="no" />
+
+                        <TextView
+                            android:id="@+id/tvHomeTtsSpeedBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Normal • Ketuk untuk Mengatur"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="13sp"
+                            android:importantForAccessibility="no" />
+                    </LinearLayout>
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:src="@drawable/ic_back"
+                        android:contentDescription=""
+                        android:importantForAccessibility="no"
+                        android:rotation="180"
+                        app:tint="@color/text_tertiary" />
+
                 </LinearLayout>
-
-                <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:src="@drawable/ic_back"
-                    android:contentDescription=""
-                    android:importantForAccessibility="no"
-                    android:rotation="180"
-                    app:tint="#CCCCCC" />
-
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+            </com.google.android.material.card.MaterialCardView>
 
         </LinearLayout>
     </ScrollView>
 
     <!-- ============================================================
-         BOTTOM HINT — label kecil bawah layar
+         BOTTOM HINT
          ============================================================ -->
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Ucapkan &quot;Hello Orion&quot; untuk perintah suara"
-        android:textColor="#99FFFFFF"
-        android:textSize="11sp"
+        android:textColor="@color/text_tertiary"
+        android:textSize="12sp"
         android:gravity="center"
         android:importantForAccessibility="no"
         android:layout_marginBottom="8dp"

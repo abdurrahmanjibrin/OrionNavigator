@@ -1,14 +1,14 @@
 package com.orion.app.ui
 
+import com.orion.app.ui.motion.FluidMotion
+
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
-import android.graphics.RectF
 import android.graphics.drawable.GradientDrawable
 import android.media.AudioManager
 import android.media.ToneGenerator
@@ -31,6 +31,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.camera.core.CameraSelector
 import androidx.camera.core.ExperimentalGetImage
 import androidx.camera.core.ImageProxy
 import androidx.camera.view.PreviewView
@@ -39,6 +40,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.AccessibilityDelegateCompat
+import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
@@ -51,6 +53,7 @@ import com.google.android.material.switchmaterial.SwitchMaterial
 import com.orion.app.R
 import com.orion.app.ble.BeaconSource
 import com.orion.app.ble.BleScanner
+import com.orion.app.ble.DistanceCalculator
 import com.orion.app.camera.CameraManager
 import com.orion.app.gemini.GeminiHelper
 import com.orion.app.ml.YoloDetectorHelper
@@ -105,10 +108,9 @@ class DirectionActivity : AppCompatActivity(),
         private const val PAGE_CAMERA = 1
         
         /**
-         * Threshold RSSI ketat (-75 dBm) untuk memastikan pengguna benar-benar dekat sekali
-         * dengan beacon ruangan sebelum menyatakan posisi berada di sekitar ruangan tersebut.
+         * Threshold RSSI (~ -73 dBm) untuk membatasi deteksi maksimal sekitar 5 meter dari beacon.
          */
-        const val CLOSE_BEACON_RSSI_THRESHOLD = -75
+        const val CLOSE_BEACON_RSSI_THRESHOLD = DistanceCalculator.MAX_DETECTION_RSSI_THRESHOLD
     }
 
     // ===== Core Managers =====
@@ -165,6 +167,8 @@ class DirectionActivity : AppCompatActivity(),
     private var navSwitchStepCounting: SwitchMaterial? = null
     private var navTtsSpeedSetting: LinearLayout? = null
     private var navTvTtsSpeedBadge: TextView? = null
+    private var navCardRouteConfig: View? = null
+    private var navCardBeaconSignal: View? = null
     private var navBtnStartNavigation: MaterialButton? = null
     private var navCardStep: View? = null
     private var navTvStepProgress: TextView? = null
@@ -194,6 +198,7 @@ class DirectionActivity : AppCompatActivity(),
     private var navTvNoBeacons: TextView? = null
     
     // Page 1 (Camera) views
+    private var camNavOverlay: View? = null
     private var camPreviewView: PreviewView? = null
     private var camDetectionOverlay: ImageView? = null
     private var camSpinnerFloor: android.widget.Spinner? = null
@@ -214,7 +219,9 @@ class DirectionActivity : AppCompatActivity(),
     private var camBtnAction: MaterialButton? = null
     private var camBtnStop: MaterialButton? = null
     private var camBtnDescribe: MaterialButton? = null
+    private var camBtnSwitchCamera: AndroidImageButton? = null
     private var camProgressDescribe: ProgressBar? = null
+    private var useFrontCamera = false
     private var isSyncingFloorSpinner = false  // prevent infinite sync loops
     private var isSyncingSpinner = false       // prevent infinite sync loops
     private var isSyncingStartSpinner = false  // prevent infinite sync loops
@@ -466,10 +473,12 @@ class DirectionActivity : AppCompatActivity(),
                 when (position) {
                     PAGE_NAVIGATION -> {
                         Log.d(TAG, "Switched to Navigation page")
+                        btnWakeWord?.visibility = View.GONE
                         stopCamera()
                     }
                     PAGE_CAMERA -> {
                         Log.d(TAG, "Switched to Camera page")
+                        btnWakeWord?.visibility = View.VISIBLE
                         checkCameraPermissionAndStart()
                         // Sync camera page UI with current navigation state
                         syncCameraPageState()
@@ -507,10 +516,12 @@ class DirectionActivity : AppCompatActivity(),
             return when (viewType) {
                 PAGE_NAVIGATION -> {
                     val view = inflater.inflate(R.layout.page_navigation, parent, false)
+                    FluidMotion.attachInteractiveSpringsIn(view)
                     NavPageViewHolder(view)
                 }
                 else -> {
                     val view = inflater.inflate(R.layout.page_nav_camera, parent, false)
+                    FluidMotion.attachInteractiveSpringsIn(view)
                     CamPageViewHolder(view)
                 }
             }
@@ -531,6 +542,8 @@ class DirectionActivity : AppCompatActivity(),
         val v = holder.itemView
         
         // Bind all navigation page views
+        navCardRouteConfig = v.findViewById(R.id.cardRouteConfig)
+        navCardBeaconSignal = v.findViewById(R.id.cardBeaconSignal)
         navSpinnerFloor = v.findViewById(R.id.spinnerFloor)
         navCurrentRoom = v.findViewById(R.id.tvCurrentRoom)
         navSpinnerStartLocation = v.findViewById(R.id.spinnerStartLocation)
@@ -596,12 +609,14 @@ class DirectionActivity : AppCompatActivity(),
 
         // Setup UI for navigation page
         setupNavPageUI()
+        applyNavigatingTalkBackMode(isNavigating)
     }
     
     private fun bindCamPage(holder: CamPageViewHolder) {
         val v = holder.itemView
         
         // Bind camera page views — navigation controls
+        camNavOverlay = v.findViewById(R.id.camNavOverlay)
         camPreviewView = v.findViewById(R.id.camPreviewView)
         camDetectionOverlay = v.findViewById(R.id.camDetectionOverlay)
         camSpinnerFloor = v.findViewById(R.id.camSpinnerFloor)
@@ -622,7 +637,9 @@ class DirectionActivity : AppCompatActivity(),
         camBtnAction = v.findViewById(R.id.camBtnAction)
         camBtnStop = v.findViewById(R.id.camBtnStop)
         camBtnDescribe = v.findViewById(R.id.camBtnDescribe)
+        camBtnSwitchCamera = v.findViewById(R.id.camBtnSwitchCamera)
         camProgressDescribe = v.findViewById(R.id.camProgressDescribe)
+        updateCamSwitchButtonAccessibility(useFrontCamera)
         
         // Tap current room header in camera mode to check location
         camTvCurrentRoom?.apply {
@@ -636,6 +653,7 @@ class DirectionActivity : AppCompatActivity(),
 
         // Setup camera page UI (spinner, toggle, buttons)
         setupCamPageUI()
+        applyNavigatingTalkBackMode(isNavigating)
     }
 
     // =========================================================================
@@ -671,9 +689,9 @@ class DirectionActivity : AppCompatActivity(),
             camSwitchStepCounting?.isChecked = isChecked
             isSyncingToggle = false
             if (isChecked) {
-                ttsManager.speak("Mode hitung langkah diaktifkan. Tekan tombol setiap melangkah.")
+                ttsManager.speakUiAnnouncement("Mode hitung langkah diaktifkan. Tekan tombol setiap melangkah.")
             } else {
-                ttsManager.speak("Mode hitung langkah dinonaktifkan.")
+                ttsManager.speakUiAnnouncement("Mode hitung langkah dinonaktifkan.")
             }
         }
         
@@ -734,9 +752,9 @@ class DirectionActivity : AppCompatActivity(),
             navSwitchStepCounting?.isChecked = isChecked
             isSyncingToggle = false
             if (isChecked) {
-                ttsManager.speak("Mode hitung langkah diaktifkan. Tekan tombol setiap melangkah.")
+                ttsManager.speakUiAnnouncement("Mode hitung langkah diaktifkan. Tekan tombol setiap melangkah.")
             } else {
-                ttsManager.speak("Mode hitung langkah dinonaktifkan.")
+                ttsManager.speakUiAnnouncement("Mode hitung langkah dinonaktifkan.")
             }
         }
         
@@ -766,6 +784,12 @@ class DirectionActivity : AppCompatActivity(),
         camBtnDescribe?.setOnClickListener {
             provideHapticFeedback()
             describeCurrentScene()
+        }
+
+        // --- Switch Camera Button ---
+        camBtnSwitchCamera?.setOnClickListener {
+            provideHapticFeedback()
+            switchNavCameraLens()
         }
         
         // Set initial state
@@ -830,7 +854,7 @@ class DirectionActivity : AppCompatActivity(),
                 isSyncingFloorSpinner = false
 
                 MapDataLoader.setActiveLayer(this@DirectionActivity, targetLayer.id)
-                ttsManager.speak("Beralih ke ${targetLayer.floorName}")
+                ttsManager.speakUiAnnouncement("Beralih ke ${targetLayer.floorName}")
                 navSpinnerFloor?.contentDescription = "Lantai denah: ${targetLayer.displayName}"
                 refreshRoomSpinners()
             }
@@ -897,7 +921,7 @@ class DirectionActivity : AppCompatActivity(),
                 isSyncingFloorSpinner = false
 
                 MapDataLoader.setActiveLayer(this@DirectionActivity, targetLayer.id)
-                ttsManager.speak("Beralih ke ${targetLayer.floorName}")
+                ttsManager.speakUiAnnouncement("Beralih ke ${targetLayer.floorName}")
                 camSpinnerFloor?.contentDescription = "Lantai denah: ${targetLayer.displayName}"
                 refreshRoomSpinners()
             }
@@ -977,7 +1001,7 @@ class DirectionActivity : AppCompatActivity(),
                 navigationManager.setStartingRoom(selectedRoom)
 
                 if (!isNavigating) {
-                    ttsManager.speak("Titik awal dipilih: $selectedRoom.")
+                    ttsManager.speakUiAnnouncement("Titik awal dipilih: $selectedRoom.")
                 }
             }
             override fun onNothingSelected(parent: AdapterView<*>?) {}
@@ -1048,7 +1072,7 @@ class DirectionActivity : AppCompatActivity(),
                 navigationManager.setStartingRoom(selectedRoom)
 
                 if (!isNavigating) {
-                    ttsManager.speak("Titik awal dipilih: $selectedRoom.")
+                    ttsManager.speakUiAnnouncement("Titik awal dipilih: $selectedRoom.")
                 }
             }
             override fun onNothingSelected(parent: AdapterView<*>?) {}
@@ -1129,7 +1153,7 @@ class DirectionActivity : AppCompatActivity(),
                 camSpinnerDestination?.contentDescription = selectedRoom
 
                 if (!isNavigating) {
-                    ttsManager.speak("Tujuan dipilih: $selectedRoom. Tekan tombol Mulai Navigasi untuk memulai.")
+                    ttsManager.speakUiAnnouncement("Tujuan dipilih: $selectedRoom. Tekan tombol Mulai Navigasi untuk memulai.")
                 }
             }
             override fun onNothingSelected(parent: AdapterView<*>?) {}
@@ -1206,11 +1230,11 @@ class DirectionActivity : AppCompatActivity(),
                 isSyncingSpinner = false
 
                 val selectedRoom = rooms[position]
-                // Update contentDescription Spinner agar TalkBack hanya baca nama lokasi
-                navSpinnerDestination?.contentDescription = selectedRoom
+                // Update contentDescription Spinner agar TalkBack hanya baca tujuan + nama lokasi
+                navSpinnerDestination?.contentDescription = "Tujuan, $selectedRoom"
 
                 if (!isNavigating) {
-                    ttsManager.speak("Tujuan dipilih: $selectedRoom. Tekan tombol Mulai Navigasi untuk memulai.")
+                    ttsManager.speakUiAnnouncement("Tujuan dipilih: $selectedRoom. Tekan tombol Mulai Navigasi untuk memulai.")
                 }
             }
             override fun onNothingSelected(parent: AdapterView<*>?) {}
@@ -1218,9 +1242,9 @@ class DirectionActivity : AppCompatActivity(),
 
         // Set initial contentDescription
         if (rooms.size > 1) {
-            navSpinnerDestination?.contentDescription = rooms[1]
+            navSpinnerDestination?.contentDescription = "Tujuan, ${rooms[1]}"
         } else if (rooms.isNotEmpty()) {
-            navSpinnerDestination?.contentDescription = rooms[0]
+            navSpinnerDestination?.contentDescription = "Tujuan, ${rooms[0]}"
         }
     }
 
@@ -1272,11 +1296,21 @@ class DirectionActivity : AppCompatActivity(),
         cameraManager = CameraManager(
             context = this,
             lifecycleOwner = this,
-            previewView = preview
+            previewView = preview,
+            initialLensFacing = if (useFrontCamera) {
+                CameraSelector.LENS_FACING_FRONT
+            } else {
+                CameraSelector.LENS_FACING_BACK
+            }
         )
+        updateCamSwitchButtonAccessibility(useFrontCamera)
         
         cameraManager?.startCamera(
             onAnalyze = { imageProxy -> processImageProxy(imageProxy) },
+            onStarted = { isFront ->
+                useFrontCamera = isFront
+                updateCamSwitchButtonAccessibility(isFront)
+            },
             onError = { e ->
                 Log.e(TAG, "Camera error", e)
                 runOnUiThread {
@@ -1286,7 +1320,7 @@ class DirectionActivity : AppCompatActivity(),
         )
         
         isCameraActive = true
-        ttsManager.speak("Kamera AI aktif. Geser kanan untuk kembali ke navigasi.")
+        ttsManager.speakUiAnnouncement("Kamera AI aktif. Geser kanan untuk kembali ke navigasi.")
     }
     
     private fun stopCamera() {
@@ -1424,62 +1458,71 @@ class DirectionActivity : AppCompatActivity(),
         }
     }
     
-    private fun drawBoundingBoxes(detections: List<YoloDetectorHelper.DetectionResult>) {
-        val overlay = camDetectionOverlay ?: return
-        val viewWidth = overlay.width
-        val viewHeight = overlay.height
-
-        if (viewWidth == 0 || viewHeight == 0) return
-
-        val bitmap = Bitmap.createBitmap(viewWidth, viewHeight, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-
-        val scale = maxOf(
-            viewWidth.toFloat() / analysisImageWidth,
-            viewHeight.toFloat() / analysisImageHeight
-        )
-        val scaledW = analysisImageWidth * scale
-        val scaledH = analysisImageHeight * scale
-        val offsetX = (viewWidth - scaledW) / 2f
-        val offsetY = (viewHeight - scaledH) / 2f
-
-        for ((index, detection) in detections.withIndex()) {
-            val color = boxColors[index % boxColors.size]
-            boxPaint.color = color
-            labelBgPaint.color = color
-
-            val bb = detection.boundingBox
-            val rect = RectF(
-                bb.left * scale + offsetX,
-                bb.top * scale + offsetY,
-                bb.right * scale + offsetX,
-                bb.bottom * scale + offsetY
-            )
-
-            rect.left = rect.left.coerceIn(0f, viewWidth.toFloat())
-            rect.top = rect.top.coerceIn(0f, viewHeight.toFloat())
-            rect.right = rect.right.coerceIn(0f, viewWidth.toFloat())
-            rect.bottom = rect.bottom.coerceIn(0f, viewHeight.toFloat())
-
-            if (rect.width() < 2f || rect.height() < 2f) continue
-
-            canvas.drawRoundRect(rect, 8f, 8f, boxPaint)
-
-            val confidencePercent = (detection.confidence * 100).toInt()
-            val labelText = "${detection.label} $confidencePercent%"
-            val textWidth = textPaint.measureText(labelText)
-            val textHeight = textPaint.textSize
-
-            val labelLeft = rect.left
-            val labelTop = (rect.top - textHeight - 12f).coerceAtLeast(0f)
-            val labelRight = (labelLeft + textWidth + 16f).coerceAtMost(viewWidth.toFloat())
-            val labelBottom = labelTop + textHeight + 12f
-
-            canvas.drawRoundRect(labelLeft, labelTop, labelRight, labelBottom, 6f, 6f, labelBgPaint)
-            canvas.drawText(labelText, labelLeft + 8f, labelBottom - 6f, textPaint)
+    private fun switchNavCameraLens(targetFront: Boolean? = null, fromVoiceCommand: Boolean = false) {
+        val manager = cameraManager
+        if (manager == null) {
+            Toast.makeText(this, "Kamera belum siap", Toast.LENGTH_SHORT).show()
+            return
         }
 
-        overlay.setImageBitmap(bitmap)
+        val notifyUser: (String) -> Unit = { message ->
+            if (fromVoiceCommand) ttsManager.speak(message) else ttsManager.speakUiAnnouncement(message)
+        }
+
+        manager.requestSwitch(
+            targetFront = targetFront,
+            onAlreadyActive = { currentFront ->
+                notifyUser(getString(if (currentFront) R.string.front_camera_active else R.string.back_camera_active))
+            },
+            onSwitched = { isFront ->
+                useFrontCamera = isFront
+                lastBitmap = null
+                frameSkipCounter = frameSkipInterval
+                camDetectionOverlay?.setImageBitmap(null)
+                camTvObjectName?.visibility = View.GONE
+                updateCamSwitchButtonAccessibility(isFront)
+
+                camBtnSwitchCamera?.let { btn ->
+                    FluidMotion.springProperty(
+                        btn,
+                        DynamicAnimation.ROTATION,
+                        btn.rotation + 180f,
+                        FluidMotion.DAMPING_MOMENTUM,
+                        FluidMotion.STIFFNESS_DEFAULT
+                    )
+                }
+
+                val statusText = getString(if (isFront) R.string.front_camera_active else R.string.back_camera_active)
+                Toast.makeText(this, statusText, Toast.LENGTH_SHORT).show()
+                notifyUser(statusText)
+            },
+            onError = {
+                val unavailableText = getString(R.string.switch_camera_unavailable)
+                Toast.makeText(this, unavailableText, Toast.LENGTH_SHORT).show()
+                notifyUser(unavailableText)
+            }
+        )
+    }
+
+    private fun updateCamSwitchButtonAccessibility(isFront: Boolean) {
+        camBtnSwitchCamera?.contentDescription = getString(
+            if (isFront) R.string.switch_to_back_camera else R.string.switch_to_front_camera
+        )
+    }
+
+    private fun drawBoundingBoxes(detections: List<YoloDetectorHelper.DetectionResult>) {
+        val overlay = camDetectionOverlay ?: return
+        CameraManager.drawDetectionOverlay(
+            overlay = overlay,
+            detections = detections,
+            imageWidth = analysisImageWidth,
+            imageHeight = analysisImageHeight,
+            mirrorHorizontally = cameraManager?.isFrontCamera() == true,
+            boxPaint = boxPaint,
+            labelBgPaint = labelBgPaint,
+            textPaint = textPaint,
+            boxColors = boxColors
+        )
     }
 
     // =========================================================================
@@ -1521,7 +1564,7 @@ class DirectionActivity : AppCompatActivity(),
             PERMISSION_REQUEST_CODE -> {
                 if (grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }) {
                     startPassiveDetection()
-                    ttsManager.speak("Izin diberikan. Mendeteksi lokasi. Silakan pilih tujuan dan tekan Mulai Navigasi.")
+                    ttsManager.speakUiAnnouncement("Izin diberikan. Mendeteksi lokasi. Silakan pilih tujuan dan tekan Mulai Navigasi.")
                 } else {
                     ttsManager.speak("Izin diperlukan untuk navigasi")
                 }
@@ -1601,7 +1644,7 @@ class DirectionActivity : AppCompatActivity(),
         lastFeedbackState = STATE_NONE
         updateUIState(false)
         syncCameraPageState()
-        ttsManager.speak("Navigasi dihentikan. Deteksi lokasi tetap aktif.")
+        ttsManager.speakUiAnnouncement("Navigasi dihentikan. Deteksi lokasi tetap aktif.")
     }
 
     private fun updateUIState(navigating: Boolean) {
@@ -1621,16 +1664,60 @@ class DirectionActivity : AppCompatActivity(),
                 navTvStepCounter?.text = "Langkah: 0 / 0"
             } else {
                 navBtnConfirmStep?.visibility = View.VISIBLE
-                navBtnConfirmStep?.text = "LANJUT\nLangkah Berikutnya"
+                navBtnConfirmStep?.text = "Lanjut\nLangkah Berikutnya"
                 navBtnConfirmStep?.isEnabled = true
                 navBtnCountStep?.visibility = View.GONE
                 navTvStepCounter?.visibility = View.GONE
+            }
+            applyNavigatingTalkBackMode(true)
+            val focusTarget = if (useStepCounting) navBtnCountStep else navBtnConfirmStep
+            focusTarget?.post {
+                focusTarget.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_FOCUSED)
             }
         } else {
             navBtnConfirmStep?.visibility = View.GONE
             navBtnCountStep?.visibility = View.GONE
             navTvStepCounter?.visibility = View.GONE
+            applyNavigatingTalkBackMode(false)
         }
+    }
+
+    /**
+     * During active navigating mode, limit TalkBack focus strictly to the two
+     * primary navigation control buttons ("Lanjut Langkah" and "Hentikan Navigasi").
+     * Outside navigating mode, restore normal TalkBack accessibility.
+     */
+    private fun applyNavigatingTalkBackMode(navigating: Boolean) {
+        val nonActionMode = if (navigating) {
+            View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        } else {
+            View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        }
+        val singleControlMode = if (navigating) {
+            View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        } else {
+            View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        }
+
+        // Page 0 (Navigation)
+        navCardRouteConfig?.importantForAccessibility = nonActionMode
+        navCardStep?.importantForAccessibility = nonActionMode
+        navCardBeaconSignal?.importantForAccessibility = nonActionMode
+        navBtnConfirmStep?.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        navBtnCountStep?.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        navBtnStop?.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+
+        // Page 1 (Camera)
+        camNavOverlay?.importantForAccessibility = nonActionMode
+        camBtnDescribe?.importantForAccessibility = singleControlMode
+        camBtnSwitchCamera?.importantForAccessibility = singleControlMode
+        btnWakeWord?.importantForAccessibility = if (navigating) {
+            View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        } else {
+            View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        }
+        camBtnAction?.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        camBtnStop?.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
     }
     
     /** Sync the camera page buttons/text with current navigation state */
@@ -1650,14 +1737,15 @@ class DirectionActivity : AppCompatActivity(),
             camBtnStop?.visibility = View.VISIBLE
             
             if (useStepCounting) {
-                camBtnAction?.text = "LANGKAH\nTekan setiap melangkah"
+                camBtnAction?.text = "Langkah\nKetuk setiap melangkah"
                 camTvStepCounter?.visibility = View.VISIBLE
             } else {
-                camBtnAction?.text = "LANJUT\nLangkah Berikutnya"
+                camBtnAction?.text = "Lanjut\nLangkah Berikutnya"
                 camTvStepCounter?.visibility = View.GONE
             }
             
             camTvStepProgress?.text = navTvStepProgress?.text ?: "Navigasi aktif"
+            applyNavigatingTalkBackMode(true)
         } else {
             // Show pre-navigation controls
             camSpinnerFloor?.isEnabled = true
@@ -1672,6 +1760,7 @@ class DirectionActivity : AppCompatActivity(),
             camBtnStop?.visibility = View.GONE
             camTvStepProgress?.text = "Navigasi belum dimulai"
             camTvStepCounter?.visibility = View.GONE
+            applyNavigatingTalkBackMode(false)
         }
     }
 
@@ -1687,7 +1776,7 @@ class DirectionActivity : AppCompatActivity(),
             
             // Update both pages
             navTvCurrentHeading?.text = headingText
-            navIvCompassArrow?.rotation = -heading
+            navIvCompassArrow?.let { FluidMotion.springRotationShortestPath(it, -heading) }
             camTvHeading?.text = headingText
         }
         
@@ -2044,6 +2133,14 @@ class DirectionActivity : AppCompatActivity(),
 
     override fun onBeaconDetected(beaconId: String, uuid: String, major: Int, minor: Int, rssi: Int, txPower: Int) {
         if (!BeaconRoomMapper.isBeaconRegistered(major, minor)) return
+        val alreadyDetected = detectedBeacons.containsKey(beaconId)
+        val limitMeters = if (alreadyDetected) 6.0 else DistanceCalculator.MAX_DETECTION_DISTANCE_METERS
+        if (!DistanceCalculator.isWithinDetectionRange(rssi, txPower, limitMeters)) {
+            if (alreadyDetected && detectedBeacons.remove(beaconId) != null) {
+                runOnUiThread { updateBeaconSignalUI() }
+            }
+            return
+        }
         
         val actualRoomName = getRoomNameForBeacon(major, minor)
         detectedBeacons[beaconId] = BeaconSignal(actualRoomName, rssi, major, minor)
@@ -2191,6 +2288,7 @@ class DirectionActivity : AppCompatActivity(),
             VoiceIntent.START_NAVIGATION,
             VoiceIntent.STOP_NAVIGATION,
             VoiceIntent.DESCRIBE_SCENE,
+            VoiceIntent.SWITCH_CAMERA,
             VoiceIntent.GO_BACK,
             VoiceIntent.HELP
         ))
@@ -2223,6 +2321,13 @@ class DirectionActivity : AppCompatActivity(),
                     ttsManager.speak("Geser ke kiri untuk membuka kamera terlebih dahulu")
                 }
             }
+            VoiceIntent.SWITCH_CAMERA -> {
+                if (currentPage == PAGE_CAMERA && isCameraActive) {
+                    switchNavCameraLens(CameraManager.parseRequestedFrontCamera(spokenText), fromVoiceCommand = true)
+                } else {
+                    ttsManager.speak("Geser ke kiri untuk membuka kamera terlebih dahulu")
+                }
+            }
             VoiceIntent.GO_BACK -> {
                 ttsManager.speak("Kembali")
                 finish()
@@ -2236,6 +2341,7 @@ class DirectionActivity : AppCompatActivity(),
                         "Mulai navigasi, untuk memulai panduan. " +
                         "Berhenti, untuk menghentikan navigasi. " +
                         "Jelaskan, untuk deskripsi kamera. " +
+                        "Ganti kamera, untuk menukar kamera depan atau belakang. " +
                         "Kembali, untuk keluar.")
             }
             VoiceIntent.UNKNOWN -> {
@@ -2435,12 +2541,14 @@ class DirectionActivity : AppCompatActivity(),
             isWakeWordEnabled = false
             voiceCommandManager?.stopWakeWordMode()
             btnWakeWord?.setImageResource(R.drawable.ic_wakeword_off)
-            ttsManager.speak("Hello Orion dinonaktifkan")
+            btnWakeWord?.contentDescription = "Perintah suara Hello Orion, nonaktif"
+            ttsManager.speakUiAnnouncement("Hello Orion dinonaktifkan")
         } else {
             isWakeWordEnabled = true
             voiceCommandManager?.startWakeWordMode()
             btnWakeWord?.setImageResource(R.drawable.ic_wakeword)
-            ttsManager.speak("Hello Orion diaktifkan. Ucapkan Hello Orion diikuti perintah.")
+            btnWakeWord?.contentDescription = "Perintah suara Hello Orion, aktif"
+            ttsManager.speakUiAnnouncement("Hello Orion diaktifkan. Ucapkan Hello Orion diikuti perintah.")
         }
     }
 

@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import com.orion.app.ble.DistanceCalculator
 import com.orion.app.sensor.CompassManager
 import com.orion.app.tts.TTSManager
 import kotlin.math.abs
@@ -44,7 +45,7 @@ class IndoorNavigationManager(
         private const val RSSI_SMOOTHING_ALPHA = 0.3      // EMA factor (lower = smoother)
         private const val MIN_DWELL_TIME_MS = 2000L        // 2 seconds before switching
         private const val RSSI_HYSTERESIS_DB = 6.0         // Must be 6 dBm stronger to switch
-        private const val MIN_RSSI_THRESHOLD = -90         // Ignore very weak signals
+        private const val MIN_RSSI_THRESHOLD = DistanceCalculator.MAX_DETECTION_RSSI_THRESHOLD // Ignore beacons > 5m away (~ -73 dBm)
     }
 
     private val handler = Handler(Looper.getMainLooper())

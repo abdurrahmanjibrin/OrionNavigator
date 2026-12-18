@@ -3,11 +3,8 @@ package com.orion.app.ui
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Matrix
 import android.graphics.Paint
-import android.graphics.RectF
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.os.Bundle
@@ -18,9 +15,11 @@ import android.view.animation.Animation
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.camera.core.CameraSelector
 import androidx.camera.core.ExperimentalGetImage
 import androidx.camera.core.ImageProxy
 import androidx.core.content.ContextCompat
+import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.lifecycle.lifecycleScope
 import com.orion.app.R
 import com.orion.app.camera.CameraManager
@@ -28,6 +27,7 @@ import com.orion.app.databinding.ActivityCameraAiBinding
 import com.orion.app.gemini.GeminiHelper
 import com.orion.app.ml.YoloDetectorHelper
 import com.orion.app.tts.TTSManager
+import com.orion.app.ui.motion.FluidMotion
 import com.orion.app.utils.PermissionHelper
 import com.orion.app.voice.GeminiCommandProcessor
 import com.orion.app.voice.ListeningDialogHelper
@@ -68,9 +68,10 @@ class CameraAIActivity : AppCompatActivity() {
     // Guard volatile: set true di onDestroy agar processImageProxy() tidak lanjut saat shutdown
     @Volatile private var isActivityDestroyed = false
 
-    // Track analysis image dimensions for bounding box scaling
+    // Track analysis image dimensions and active lens
     private var analysisImageWidth = 1
     private var analysisImageHeight = 1
+    private var useFrontCamera = false
 
     // Bounding box drawing paints
     private val boxPaint = Paint().apply {
@@ -126,6 +127,7 @@ class CameraAIActivity : AppCompatActivity() {
 
         initializeComponents()
         setupClickListeners()
+        FluidMotion.attachInteractiveSpringsIn(binding.root)
         initVoiceCommand()
         checkPermissionAndStart()
         toneGenerator = try { ToneGenerator(AudioManager.STREAM_MUSIC, 100) } catch (e: Exception) { null }
@@ -172,6 +174,11 @@ class CameraAIActivity : AppCompatActivity() {
         // Describe Scene button
         binding.fabDescribe.setOnClickListener {
             describeCurrentScene()
+        }
+
+        // Switch Camera (front / back) button
+        binding.fabSwitchCamera.setOnClickListener {
+            switchCameraLens()
         }
 
         // Permission request button
@@ -275,13 +282,23 @@ class CameraAIActivity : AppCompatActivity() {
         cameraManager = CameraManager(
             context = this,
             lifecycleOwner = this,
-            previewView = binding.previewView
+            previewView = binding.previewView,
+            initialLensFacing = if (useFrontCamera) {
+                CameraSelector.LENS_FACING_FRONT
+            } else {
+                CameraSelector.LENS_FACING_BACK
+            }
         )
+        updateSwitchCameraAccessibility(useFrontCamera)
 
         // Start camera with image analysis
         cameraManager?.startCamera(
             onAnalyze = { imageProxy ->
                 processImageProxy(imageProxy)
+            },
+            onStarted = { isFront ->
+                useFrontCamera = isFront
+                updateSwitchCameraAccessibility(isFront)
             },
             onError = { e ->
                 Log.e(TAG, "Camera error", e)
@@ -292,7 +309,7 @@ class CameraAIActivity : AppCompatActivity() {
         )
         
         // Announce camera activation for accessibility
-        ttsManager?.speak(getString(R.string.camera_ai_active))
+        ttsManager?.speakUiAnnouncement(getString(R.string.camera_ai_active))
     }
 
     private fun processImageProxy(imageProxy: ImageProxy) {
@@ -380,79 +397,71 @@ class CameraAIActivity : AppCompatActivity() {
 
     /**
      * Draw bounding boxes on a transparent Bitmap and display it on the ImageView overlay.
-     * This approach is bulletproof — no z-ordering issues with CameraX.
+     * Mirrors coordinates horizontally on front camera so boxes match PreviewView.
      */
     private fun drawBoundingBoxes(detections: List<YoloDetectorHelper.DetectionResult>) {
-        val overlay = binding.ivDetectionOverlay
-        val viewWidth = overlay.width
-        val viewHeight = overlay.height
+        CameraManager.drawDetectionOverlay(
+            overlay = binding.ivDetectionOverlay,
+            detections = detections,
+            imageWidth = analysisImageWidth,
+            imageHeight = analysisImageHeight,
+            mirrorHorizontally = cameraManager?.isFrontCamera() == true,
+            boxPaint = boxPaint,
+            labelBgPaint = labelBgPaint,
+            textPaint = textPaint,
+            boxColors = boxColors
+        )
+    }
 
-        if (viewWidth == 0 || viewHeight == 0) {
-            Log.w(TAG, "Overlay view has zero size: ${viewWidth}x${viewHeight}")
+    private fun switchCameraLens(targetFront: Boolean? = null, fromVoiceCommand: Boolean = false) {
+        val manager = cameraManager
+        if (manager == null) {
+            Toast.makeText(this, "Kamera belum siap", Toast.LENGTH_SHORT).show()
             return
         }
 
-        // Create a transparent bitmap the same size as the overlay ImageView
-        val bitmap = Bitmap.createBitmap(viewWidth, viewHeight, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-
-        // fillCenter scaling to match PreviewView
-        val scale = maxOf(
-            viewWidth.toFloat() / analysisImageWidth,
-            viewHeight.toFloat() / analysisImageHeight
-        )
-        val scaledW = analysisImageWidth * scale
-        val scaledH = analysisImageHeight * scale
-        val offsetX = (viewWidth - scaledW) / 2f
-        val offsetY = (viewHeight - scaledH) / 2f
-
-        Log.d(TAG, "drawBoundingBoxes: view=${viewWidth}x${viewHeight}, image=${analysisImageWidth}x${analysisImageHeight}, scale=$scale")
-
-        for ((index, detection) in detections.withIndex()) {
-            val color = boxColors[index % boxColors.size]
-            boxPaint.color = color
-            labelBgPaint.color = color
-
-            val bb = detection.boundingBox
-
-            // Scale from image space to view space
-            val rect = RectF(
-                bb.left * scale + offsetX,
-                bb.top * scale + offsetY,
-                bb.right * scale + offsetX,
-                bb.bottom * scale + offsetY
-            )
-
-            // Clamp to bitmap bounds
-            rect.left = rect.left.coerceIn(0f, viewWidth.toFloat())
-            rect.top = rect.top.coerceIn(0f, viewHeight.toFloat())
-            rect.right = rect.right.coerceIn(0f, viewWidth.toFloat())
-            rect.bottom = rect.bottom.coerceIn(0f, viewHeight.toFloat())
-
-            if (rect.width() < 2f || rect.height() < 2f) continue
-
-            // Draw bounding box
-            canvas.drawRoundRect(rect, 8f, 8f, boxPaint)
-
-            // Draw label background + text
-            val confidencePercent = (detection.confidence * 100).toInt()
-            val labelText = "${detection.label} $confidencePercent%"
-            val textWidth = textPaint.measureText(labelText)
-            val textHeight = textPaint.textSize
-
-            val labelLeft = rect.left
-            val labelTop = (rect.top - textHeight - 12f).coerceAtLeast(0f)
-            val labelRight = (labelLeft + textWidth + 16f).coerceAtMost(viewWidth.toFloat())
-            val labelBottom = labelTop + textHeight + 12f
-
-            canvas.drawRoundRect(labelLeft, labelTop, labelRight, labelBottom, 6f, 6f, labelBgPaint)
-            canvas.drawText(labelText, labelLeft + 8f, labelBottom - 6f, textPaint)
-
-            Log.d(TAG, "Drew box[$index]: ${detection.label} at (${rect.left.toInt()},${rect.top.toInt()},${rect.right.toInt()},${rect.bottom.toInt()})")
+        val notifyUser: (String) -> Unit = { message ->
+            if (fromVoiceCommand) ttsManager?.speak(message) else ttsManager?.speakUiAnnouncement(message)
         }
 
-        // Set the bitmap on the ImageView
-        overlay.setImageBitmap(bitmap)
+        manager.requestSwitch(
+            targetFront = targetFront,
+            onAlreadyActive = { currentFront ->
+                notifyUser(getString(if (currentFront) R.string.front_camera_active else R.string.back_camera_active))
+            },
+            onSwitched = { isFront ->
+                useFrontCamera = isFront
+                lastBitmap = null
+                frameSkipCounter = frameSkipInterval
+                binding.ivDetectionOverlay.setImageBitmap(null)
+                binding.tvObjectName.visibility = View.GONE
+                binding.tvStatus.text = getString(R.string.status_detecting)
+                updateSwitchCameraAccessibility(isFront)
+
+                FluidMotion.springProperty(
+                    binding.fabSwitchCamera,
+                    DynamicAnimation.ROTATION,
+                    binding.fabSwitchCamera.rotation + 180f,
+                    FluidMotion.DAMPING_MOMENTUM,
+                    FluidMotion.STIFFNESS_DEFAULT
+                )
+
+                val statusText = getString(if (isFront) R.string.front_camera_active else R.string.back_camera_active)
+                Toast.makeText(this, statusText, Toast.LENGTH_SHORT).show()
+                notifyUser(statusText)
+            },
+            onError = {
+                val unavailableText = getString(R.string.switch_camera_unavailable)
+                Toast.makeText(this, unavailableText, Toast.LENGTH_SHORT).show()
+                notifyUser(unavailableText)
+            }
+        )
+    }
+
+    private fun updateSwitchCameraAccessibility(isFront: Boolean) {
+        binding.fabSwitchCamera.contentDescription = getString(
+            if (isFront) R.string.switch_to_back_camera else R.string.switch_to_front_camera
+        )
     }
 
     private fun showCameraView() {
@@ -462,6 +471,7 @@ class CameraAIActivity : AppCompatActivity() {
         binding.tvStatus.visibility = View.VISIBLE
         binding.fabSound.visibility = View.VISIBLE
         binding.fabBack.visibility = View.VISIBLE
+        binding.fabSwitchCamera.visibility = View.VISIBLE
         binding.fabDescribe.visibility = View.VISIBLE
         binding.layoutPermissionDenied.visibility = View.GONE
     }
@@ -474,6 +484,7 @@ class CameraAIActivity : AppCompatActivity() {
         binding.tvObjectName.visibility = View.GONE
         binding.fabSound.visibility = View.GONE
         binding.fabBack.visibility = View.VISIBLE
+        binding.fabSwitchCamera.visibility = View.GONE
         binding.fabDescribe.visibility = View.GONE
         binding.layoutPermissionDenied.visibility = View.VISIBLE
     }
@@ -590,6 +601,7 @@ class CameraAIActivity : AppCompatActivity() {
 
         voiceCommandManager?.setAllowedIntents(setOf(
             VoiceIntent.DESCRIBE_SCENE,
+            VoiceIntent.SWITCH_CAMERA,
             VoiceIntent.TOGGLE_SOUND_ON,
             VoiceIntent.TOGGLE_SOUND_OFF,
             VoiceIntent.GO_BACK,
@@ -610,6 +622,10 @@ class CameraAIActivity : AppCompatActivity() {
     private fun handleVoiceIntent(intent: VoiceIntent, spokenText: String = "") {
         when (intent) {
             VoiceIntent.DESCRIBE_SCENE -> describeCurrentScene()
+            VoiceIntent.SWITCH_CAMERA -> switchCameraLens(
+                CameraManager.parseRequestedFrontCamera(spokenText),
+                fromVoiceCommand = true
+            )
             VoiceIntent.TOGGLE_SOUND_ON -> {
                 ttsManager?.setSoundEnabled(true)
                 updateSoundButtonIcon(true)
@@ -621,13 +637,14 @@ class CameraAIActivity : AppCompatActivity() {
                 ttsManager?.speak("Suara dimatikan")
             }
             VoiceIntent.GO_BACK -> {
-                ttsManager?.speak("Kembali")
+                ttsManager?.speakUiAnnouncement("Kembali")
                 finish()
             }
             VoiceIntent.HELP -> {
                 ttsManager?.speak("Ucapkan Hello Orion diikuti perintah. " +
                         "Perintah yang tersedia: " +
                         "Jelaskan, untuk deskripsi pemandangan. " +
+                        "Ganti kamera, kamera depan, atau kamera belakang, untuk menukar kamera. " +
                         "Suara hidup atau suara mati, untuk toggle suara. " +
                         "Kembali, untuk keluar.")
             }
@@ -656,12 +673,14 @@ class CameraAIActivity : AppCompatActivity() {
             isWakeWordEnabled = false
             voiceCommandManager?.stopWakeWordMode()
             binding.btnWakeWord.setImageResource(R.drawable.ic_wakeword_off)
-            ttsManager?.speak("Hello Orion dinonaktifkan")
+            binding.btnWakeWord.contentDescription = "Perintah suara Hello Orion, nonaktif"
+            ttsManager?.speakUiAnnouncement("Hello Orion dinonaktifkan")
         } else {
             isWakeWordEnabled = true
             voiceCommandManager?.startWakeWordMode()
             binding.btnWakeWord.setImageResource(R.drawable.ic_wakeword)
-            ttsManager?.speak("Hello Orion diaktifkan. Ucapkan Hello Orion diikuti perintah.")
+            binding.btnWakeWord.contentDescription = "Perintah suara Hello Orion, aktif"
+            ttsManager?.speakUiAnnouncement("Hello Orion diaktifkan. Ucapkan Hello Orion diikuti perintah.")
         }
     }
 

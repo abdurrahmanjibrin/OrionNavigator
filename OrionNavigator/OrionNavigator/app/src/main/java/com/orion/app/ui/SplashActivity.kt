@@ -9,9 +9,12 @@ import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import androidx.appcompat.app.AppCompatActivity
+import android.view.View
 import com.orion.app.R
 import com.orion.app.navigation.MapDataLoader
 import com.orion.app.tts.TTSManager
+import com.orion.app.ui.motion.FluidMotion
+import com.orion.app.ui.motion.OrionUiPrefs
 import java.util.Locale
 
 /**
@@ -23,7 +26,7 @@ import java.util.Locale
 class SplashActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private var tts: TextToSpeech? = null
-    private val splashDelay = 2500L
+    private val splashDelay = 1200L
     
     companion object {
         const val PREFS_NAME = "OrionPrefs"
@@ -49,6 +52,12 @@ class SplashActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_splash)
+
+        // Subtle critically damped spring entrance
+        val logoCard = findViewById<View>(R.id.cardLogo)
+        val appName = findViewById<View>(R.id.tvAppName)
+        val tagline = findViewById<View>(R.id.tvTagline)
+        FluidMotion.staggerEnter(listOfNotNull(logoCard, appName, tagline), delayStepMs = 55L)
 
         // Load indoor navigation map from storage/assets
         MapDataLoader.loadMap(this)
@@ -77,13 +86,15 @@ class SplashActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             tts?.setAudioAttributes(audioAttributes)
             tts?.setSpeechRate(TTSManager.getSavedSpeechRate(this))
             
-            // Speak welcome message
-            tts?.speak(
-                getString(R.string.app_name) + ". Selamat datang.",
-                TextToSpeech.QUEUE_FLUSH,
-                null,
-                "welcome"
-            )
+            // Speak welcome message only when TalkBack is not active
+            if (OrionUiPrefs.shouldSpeakUi(this)) {
+                tts?.speak(
+                    getString(R.string.app_name) + ". Selamat datang.",
+                    TextToSpeech.QUEUE_FLUSH,
+                    null,
+                    "welcome"
+                )
+            }
         }
     }
     

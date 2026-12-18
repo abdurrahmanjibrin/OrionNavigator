@@ -605,6 +605,14 @@ class VoiceCommandManager(
 
             // ---- Camera AI ----
             listOf(
+                "ganti kamera", "tukar kamera", "ubah kamera", "pindah kamera",
+                "balik kamera", "kamera depan", "kamera belakang",
+                "pakai kamera depan", "pakai kamera belakang",
+                "aktifkan kamera depan", "aktifkan kamera belakang",
+                "switch camera", "flip camera", "front camera", "back camera"
+            ) to VoiceIntent.SWITCH_CAMERA,
+
+            listOf(
                 "jelaskan", "deskripsikan", "apa yang ada di depan", "apa di depan",
                 "lihat apa", "ceritakan", "apa yang kamu lihat", "apa yang terlihat",
                 "gambarkan", "jelaskan pemandangan", "apa yang ada di sekitar",

@@ -28,12 +28,15 @@ import com.google.android.material.card.MaterialCardView
 import com.orion.app.R
 import com.orion.app.ble.BeaconSource
 import com.orion.app.ble.BleScanner
+import com.orion.app.ble.DistanceCalculator
 import com.orion.app.data.LocationDetailRepository
 import com.orion.app.navigation.BeaconRoomMapper
 import com.orion.app.navigation.GraphData
 import com.orion.app.navigation.MapDataLoader
 import com.orion.app.tts.TTSManager
 import com.orion.app.tts.TtsSettingsDialog
+import com.orion.app.ui.motion.FluidMotion
+import com.orion.app.ui.motion.OrionUiPrefs
 import com.orion.app.voice.GeminiCommandProcessor
 import com.orion.app.voice.ListeningDialogHelper
 import com.orion.app.voice.VoiceCommandManager
@@ -55,10 +58,9 @@ class TunanetraActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     companion object {
         private const val TAG = "TunanetraActivity"
         /**
-         * Threshold RSSI ketat (-75 dBm) untuk memastikan pengguna benar-benar dekat sekali
-         * dengan beacon ruangan sebelum menyatakan posisi berada di sekitar ruangan tersebut.
+         * Threshold RSSI (~ -73 dBm) untuk membatasi deteksi maksimal sekitar 5 meter dari beacon.
          */
-        const val CLOSE_BEACON_RSSI_THRESHOLD = -75
+        const val CLOSE_BEACON_RSSI_THRESHOLD = DistanceCalculator.MAX_DETECTION_RSSI_THRESHOLD
     }
 
     private lateinit var cardLiveLocation: MaterialCardView
@@ -123,6 +125,17 @@ class TunanetraActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         BeaconRoomMapper.loadFromConfigJson(this)
         initViews()
         setupListeners()
+        FluidMotion.attachInteractiveSpringsIn(window.decorView)
+        FluidMotion.staggerEnter(
+            listOfNotNull(
+                cardBeaconPanel,
+                cardLiveLocation,
+                cardNavigation,
+                cardCameraAI,
+                cardTtsSpeed
+            ),
+            delayStepMs = 45L
+        )
         initTts()
         initVoiceCommand()
         vibrator = getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
@@ -216,6 +229,14 @@ class TunanetraActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 txPower: Int
             ) {
                 if (!BeaconRoomMapper.isBeaconRegistered(major, minor)) return
+                val alreadyDetected = beaconMap.containsKey(beaconId)
+                val limitMeters = if (alreadyDetected) 6.0 else DistanceCalculator.MAX_DETECTION_DISTANCE_METERS
+                if (!DistanceCalculator.isWithinDetectionRange(rssi, txPower, limitMeters)) {
+                    if (alreadyDetected && beaconMap.remove(beaconId) != null) {
+                        runOnUiThread { refreshBeaconPanel() }
+                    }
+                    return
+                }
                 
                 val rawName = BeaconRoomMapper.getDisplayNameForBeacon(major, minor)
                 val displayName = rawName.split(" ").joinToString(" ") { word ->
@@ -242,8 +263,8 @@ class TunanetraActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         tvBeaconCount?.text = "$count beacon"
 
         if (beaconMap.isEmpty()) {
-            tvBeaconName?.text = "Mencari sinyal beacon..."
-            tvBeaconName?.contentDescription = "Posisi: Mencari sinyal beacon"
+            tvBeaconName?.text = "Mencari sinyal beacon"
+            tvBeaconName?.contentDescription = null
             tvBeaconRssi?.text = "-- dBm"
             progressBeaconRssi?.progress = 0
             return
@@ -258,7 +279,7 @@ class TunanetraActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         val progress = ((rssi + 100).coerceIn(0, 70) * 100 / 70).coerceIn(0, 100)
 
         tvBeaconName?.text = name
-        tvBeaconName?.contentDescription = "Posisi saat ini: $name. Ketuk untuk mendengar lokasi di sekitar Anda."
+        tvBeaconName?.contentDescription = null
         tvBeaconRssi?.text = "$rssi dBm"
         progressBeaconRssi?.progress = progress
     }
@@ -271,13 +292,13 @@ class TunanetraActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
      */
     private fun checkCurrentLocation() {
         if (beaconMap.isEmpty()) {
-            speak("Lokasi belum ditemukan, masih mencari sinyal beacon.")
+            speakExplicitLocation("Lokasi belum ditemukan, masih mencari sinyal beacon.")
             return
         }
 
         val strongest = beaconMap.values.maxByOrNull { it.second }
         if (strongest == null) {
-            speak("Lokasi belum ditemukan, masih mencari sinyal beacon.")
+            speakExplicitLocation("Lokasi belum ditemukan, masih mencari sinyal beacon.")
             return
         }
 
@@ -285,9 +306,9 @@ class TunanetraActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         val rssi = strongest.second
 
         if (rssi >= CLOSE_BEACON_RSSI_THRESHOLD) {
-            speak("Anda di sekitar $name.")
+            speakExplicitLocation("Anda di sekitar $name.")
         } else {
-            speak("Sinyal tempat belum cukup dekat. Silakan mendekat ke ruangan.")
+            speakExplicitLocation("Sinyal tempat belum cukup dekat. Silakan mendekat ke ruangan.")
         }
     }
 
@@ -498,11 +519,13 @@ class TunanetraActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             isWakeWordEnabled = false
             voiceCommandManager?.stopWakeWordMode()
             btnWakeWord.setImageResource(R.drawable.ic_wakeword_off)
+            btnWakeWord.contentDescription = "Perintah suara Hello Orion, nonaktif"
             speak("Hello Orion dinonaktifkan")
         } else {
             isWakeWordEnabled = true
             voiceCommandManager?.startWakeWordMode()
             btnWakeWord.setImageResource(R.drawable.ic_wakeword)
+            btnWakeWord.contentDescription = "Perintah suara Hello Orion, aktif"
             speak("Hello Orion diaktifkan. Ucapkan Hello Orion diikuti perintah.")
         }
     }
@@ -522,8 +545,14 @@ class TunanetraActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun speak(text: String) {
-        if (ttsReady) {
+        if (ttsReady && OrionUiPrefs.shouldSpeakUi(this)) {
             tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "speak")
+        }
+    }
+
+    private fun speakExplicitLocation(text: String) {
+        if (ttsReady && OrionUiPrefs.isVoiceGuidanceEnabled(this)) {
+            tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "speak_loc")
         }
     }
     
@@ -550,7 +579,7 @@ class TunanetraActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 override fun onDone(utteranceId: String?) {
                     // Resume wake word after TTS finishes
                     voiceCommandManager?.resumeAfterTTS()
-                    if (utteranceId == "welcome") {
+                    if (utteranceId == "welcome" && OrionUiPrefs.shouldSpeakUi(this@TunanetraActivity)) {
                         runOnUiThread {
                             tts?.speak(
                                 "Tiga fitur tersedia: Live Location, Navigasi Kompas, dan Kamera AI.",
@@ -567,12 +596,14 @@ class TunanetraActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 }
             })
             
-            tts?.speak(
-                getString(R.string.tunanetra_home_title),
-                TextToSpeech.QUEUE_FLUSH,
-                null,
-                "welcome"
-            )
+            if (OrionUiPrefs.shouldSpeakUi(this)) {
+                tts?.speak(
+                    getString(R.string.tunanetra_home_title),
+                    TextToSpeech.QUEUE_FLUSH,
+                    null,
+                    "welcome"
+                )
+            }
         }
     }
     
@@ -663,61 +694,101 @@ class TunanetraActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
     
     private fun speakAndNavigate(featureName: String, activityClass: Class<*>) {
-        if (ttsReady) {
+        if (ttsReady && OrionUiPrefs.shouldSpeakUi(this)) {
             tts?.speak("Membuka $featureName", TextToSpeech.QUEUE_FLUSH, null, "navigate")
         }
-        
-        // Navigate after short delay for TTS
-        android.os.Handler(mainLooper).postDelayed({
-            val intent = Intent(this, activityClass)
-            startActivity(intent)
-        }, 800)
+        startActivity(Intent(this, activityClass))
     }
 
     private fun showSettingsMenuDialog() {
-        val currentTtsRate = TTSManager.getSavedSpeechRate(this)
-        val options = arrayOf(
-            "🗣️ Kecepatan Suara (TTS) — ${TTSManager.getSpeechRateLabel(currentTtsRate)}",
-            "🏢 Pilih Lantai / Layer Denah",
-            "➕ Impor Denah Baru (Tambah Layer)",
-            "🗑️ Hapus Layer Denah Kustom",
-            "🧭 Pengaturan Metode Kompas",
-            "🧪 Layar Uji Sensor Kompas & Gyro",
-            "🔄 Reset ke Bawaan (Lantai 1 Saja)",
-            "📍 Info Denah & Layer Aktif"
-        )
+        val dialogView = layoutInflater.inflate(R.layout.dialog_settings, null)
+        val dialog = AlertDialog.Builder(this)
+            .setView(dialogView)
+            .create()
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
 
-        AlertDialog.Builder(this)
-            .setTitle("⚙️ Pengaturan Orion")
-            .setItems(options) { _, which ->
-                when (which) {
-                    0 -> showTtsSpeedSettingsDialog()
-                    1 -> showFloorSelectionDialog()
-                    2 -> {
-                        speak("Pilih file denah JSON dari penyimpanan")
-                        jsonPickerLauncher.launch("*/*")
-                    }
-                    3 -> showDeleteLayerDialog()
-                    4 -> showCompassSettingsDialog()
-                    5 -> {
-                        startActivity(Intent(this, CompassTestActivity::class.java))
-                    }
-                    6 -> resetMapToDefault()
-                    7 -> showActiveMapInfo()
-                }
+        val btnClose = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnCloseSettings)
+        val switchVoice = dialogView.findViewById<com.google.android.material.switchmaterial.SwitchMaterial>(R.id.switchVoiceGuidance)
+        val rowVoice = dialogView.findViewById<android.view.View>(R.id.rowVoiceGuidance)
+        val switchDark = dialogView.findViewById<com.google.android.material.switchmaterial.SwitchMaterial>(R.id.switchDarkMode)
+        val rowTheme = dialogView.findViewById<android.view.View>(R.id.rowThemeMode)
+        val tvThemeDesc = dialogView.findViewById<TextView>(R.id.tvSettingsThemeDesc)
+        val tvTtsRate = dialogView.findViewById<TextView>(R.id.tvSettingsTtsRate)
+
+        val currentTtsRate = TTSManager.getSavedSpeechRate(this)
+        tvTtsRate.text = TTSManager.getSpeechRateLabel(currentTtsRate)
+
+        switchVoice.isChecked = OrionUiPrefs.isVoiceGuidanceEnabled(this)
+        switchDark.isChecked = OrionUiPrefs.isDarkMode(this)
+        tvThemeDesc.text = if (switchDark.isChecked) "Tema saat ini: Gelap" else "Tema saat ini: Terang"
+
+        val applyVoiceToggle: (Boolean) -> Unit = { enabled ->
+            OrionUiPrefs.setVoiceGuidanceEnabled(this, enabled)
+            if (!enabled) {
+                tts?.stop()
+            } else {
+                speak("Suara panduan aplikasi diaktifkan")
             }
-            .setNegativeButton("Tutup") { dialog, _ ->
+        }
+
+        switchVoice.setOnCheckedChangeListener { _, isChecked -> applyVoiceToggle(isChecked) }
+        rowVoice.importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
+
+        val applyThemeToggle: (Boolean) -> Unit = { dark ->
+            if (dark != OrionUiPrefs.isDarkMode(this)) {
+                tvThemeDesc.text = if (dark) "Tema saat ini: Gelap" else "Tema saat ini: Terang"
+                speak(if (dark) "Tema diubah ke mode gelap" else "Tema diubah ke mode terang")
                 dialog.dismiss()
+                OrionUiPrefs.setDarkMode(this, dark)
             }
-            .show()
+        }
+
+        switchDark.setOnCheckedChangeListener { _, isChecked -> applyThemeToggle(isChecked) }
+        rowTheme.importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
+
+        dialogView.findViewById<android.view.View>(R.id.rowTtsSpeed).setOnClickListener {
+            dialog.dismiss()
+            showTtsSpeedSettingsDialog()
+        }
+        dialogView.findViewById<android.view.View>(R.id.rowSelectFloor).setOnClickListener {
+            dialog.dismiss()
+            showFloorSelectionDialog()
+        }
+        dialogView.findViewById<android.view.View>(R.id.rowImportMap).setOnClickListener {
+            dialog.dismiss()
+            speak("Pilih file denah JSON dari penyimpanan")
+            jsonPickerLauncher.launch("*/*")
+        }
+        dialogView.findViewById<android.view.View>(R.id.rowDeleteLayer).setOnClickListener {
+            dialog.dismiss()
+            showDeleteLayerDialog()
+        }
+        dialogView.findViewById<android.view.View>(R.id.rowResetMap).setOnClickListener {
+            dialog.dismiss()
+            resetMapToDefault()
+        }
+        dialogView.findViewById<android.view.View>(R.id.rowMapInfo).setOnClickListener {
+            dialog.dismiss()
+            showActiveMapInfo()
+        }
+        dialogView.findViewById<android.view.View>(R.id.rowCompassMethod).setOnClickListener {
+            dialog.dismiss()
+            showCompassSettingsDialog()
+        }
+        dialogView.findViewById<android.view.View>(R.id.rowCompassTest).setOnClickListener {
+            dialog.dismiss()
+            startActivity(Intent(this, CompassTestActivity::class.java))
+        }
+
+        btnClose.setOnClickListener { dialog.dismiss() }
+        dialog.show()
     }
 
     private fun updateTtsSpeedBadge() {
         val rate = TTSManager.getSavedSpeechRate(this)
         val label = TTSManager.getSpeechRateLabel(rate)
         tvHomeTtsSpeedBadge?.text = "$label • Ketuk untuk Mengatur"
-        cardTtsSpeed?.contentDescription =
-            "Pengaturan Kecepatan Suara. Kecepatan saat ini $label. Ketuk untuk mengatur kecepatan suara."
+        cardTtsSpeed?.contentDescription = "Kecepatan Suara, $label"
     }
 
     private fun showTtsSpeedSettingsDialog() {
@@ -755,7 +826,7 @@ class TunanetraActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }.toTypedArray()
 
         AlertDialog.Builder(this)
-            .setTitle("🏢 Pilih Lantai / Layer Denah")
+            .setTitle("Pilih Lantai / Layer Denah")
             .setSingleChoiceItems(items, activeIdx) { dialog, which ->
                 val selected = layers.getOrNull(which)
                 if (selected != null) {
@@ -781,7 +852,7 @@ class TunanetraActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         val items = customLayers.map { "${it.displayName} (${it.nodeCount} titik)" }.toTypedArray()
         AlertDialog.Builder(this)
-            .setTitle("🗑️ Hapus Layer Denah Kustom")
+            .setTitle("Hapus Layer Denah Kustom")
             .setItems(items) { _, which ->
                 val target = customLayers[which]
                 AlertDialog.Builder(this)
@@ -861,7 +932,7 @@ class TunanetraActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         speak("Denah aktif ${activeLayer.floorName}. Total ${allLayers.size} layer tersedia.")
         
         AlertDialog.Builder(this)
-            .setTitle("📍 Info Denah & Layer")
+            .setTitle("Info Denah & Layer")
             .setMessage(infoMsg)
             .setPositiveButton("OK") { d, _ -> d.dismiss() }
             .show()
@@ -872,11 +943,11 @@ class TunanetraActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         val currentMethod = prefs.getString(SplashActivity.KEY_COMPASS_METHOD, SplashActivity.METHOD_HYBRID)
         
         val options = arrayOf(
-            "🚀 HYBRID (Kompas di Awal ➔ Gyro Saat Berjalan) — Paling Direkomendasikan",
-            "🌟 Fused Orientation Provider (Google FOP) — Murni Kompas Google",
-            "🎮 Gyroscope Only (Game Rotation Vector) — Respons Kiri/Kanan Saja",
-            "🟢 Android Rotation Vector — Fusi sensor perangkat",
-            "🔴 Klasik (Accelerometer + Magnetometer)"
+            "Hybrid (Kompas di Awal, Gyro Saat Berjalan) — Direkomendasikan",
+            "Fused Orientation Provider (Google FOP)",
+            "Gyroscope Only (Game Rotation Vector)",
+            "Android Rotation Vector",
+            "Klasik (Accelerometer dan Magnetometer)"
         )
         val checkedItem = when (currentMethod) {
             SplashActivity.METHOD_HYBRID -> 0
@@ -888,7 +959,7 @@ class TunanetraActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         var selectedItem = checkedItem
         
         AlertDialog.Builder(this)
-            .setTitle("⚙️ Metode Kompas")
+            .setTitle("Metode Kompas")
             .setSingleChoiceItems(options, checkedItem) { _, which ->
                 selectedItem = which
             }
@@ -913,7 +984,7 @@ class TunanetraActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
     
     private fun showLogoutDialog() {
-        tts?.speak(getString(R.string.logout_confirm), TextToSpeech.QUEUE_FLUSH, null, "confirm")
+        speak(getString(R.string.logout_confirm))
         
         AlertDialog.Builder(this)
             .setTitle(getString(R.string.logout))
@@ -923,7 +994,7 @@ class TunanetraActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             }
             .setNegativeButton(getString(R.string.no)) { dialog, _ ->
                 dialog.dismiss()
-                tts?.speak("Dibatalkan", TextToSpeech.QUEUE_FLUSH, null, "cancel")
+                speak("Dibatalkan")
             }
             .show()
     }
@@ -933,9 +1004,7 @@ class TunanetraActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         val prefs = getSharedPreferences(SplashActivity.PREFS_NAME, Context.MODE_PRIVATE)
         prefs.edit().remove(SplashActivity.KEY_USER_ROLE).apply()
         
-        if (ttsReady) {
-            tts?.speak(getString(R.string.role_changed), TextToSpeech.QUEUE_FLUSH, null, "logout")
-        }
+        speak(getString(R.string.role_changed))
         
         // Navigate to role selection
         android.os.Handler(mainLooper).postDelayed({

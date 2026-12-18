@@ -24,6 +24,7 @@
              LOKASI + TUJUAN — Glass Card
              ============================================================ -->
         <LinearLayout
+            android:id="@+id/cardRouteConfig"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_beacon_panel"
@@ -66,7 +67,8 @@
                         android:text="Lantai / Layer Denah:"
                         android:textSize="12sp"
                         android:textStyle="bold"
-                        android:textColor="#FFFFFF" />
+                        android:textColor="@color/text_primary"
+                        android:importantForAccessibility="no" />
 
                     <Spinner
                         android:id="@+id/spinnerFloor"
@@ -85,7 +87,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
                 android:layout_marginVertical="10dp"
-                android:background="#40FFFFFF"
+                android:background="@color/divider"
                 android:importantForAccessibility="no" />
 
             <!-- Titik Awal -->
@@ -123,7 +125,8 @@
                         android:text="Titik Awal (Mulai Dari):"
                         android:textSize="12sp"
                         android:textStyle="bold"
-                        android:textColor="#FFFFFF" />
+                        android:textColor="@color/text_primary"
+                        android:importantForAccessibility="no" />
 
                     <Spinner
                         android:id="@+id/spinnerStartLocation"
@@ -145,14 +148,15 @@
                 android:layout_marginTop="2dp"
                 android:text="Lokasi Awal: Belum dipilih"
                 android:textSize="11sp"
-                android:textColor="#BBFFFFFF" />
+                android:textColor="@color/text_secondary"
+                android:importantForAccessibility="no" />
 
             <!-- Divider tipis -->
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
                 android:layout_marginVertical="10dp"
-                android:background="#40FFFFFF"
+                android:background="@color/divider"
                 android:importantForAccessibility="no" />
 
             <!-- Destination Spinner -->
@@ -191,7 +195,8 @@
                         android:text="Titik Tujuan:"
                         android:textSize="12sp"
                         android:textStyle="bold"
-                        android:textColor="#FFFFFF" />
+                        android:textColor="@color/text_primary"
+                        android:importantForAccessibility="no" />
 
                     <Spinner
                         android:id="@+id/spinnerDestination"
@@ -220,15 +225,15 @@
                     android:layout_weight="1"
                     android:text="Hitung Langkah Manual"
                     android:textSize="13sp"
-                    android:textColor="#CCFFFFFF"
+                    android:textColor="@color/text_primary"
                     android:importantForAccessibility="no" />
 
                 <com.google.android.material.switchmaterial.SwitchMaterial
                     android:id="@+id/switchStepCounting"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_height="48dp"
                     android:checked="false"
-                    android:contentDescription="Aktifkan hitung langkah manual" />
+                    android:contentDescription="Hitung langkah manual" />
 
             </LinearLayout>
 
@@ -253,7 +258,7 @@
                     android:layout_weight="1"
                     android:text="Kecepatan Suara (TTS)"
                     android:textSize="13sp"
-                    android:textColor="#CCFFFFFF"
+                    android:textColor="@color/text_primary"
                     android:importantForAccessibility="no" />
 
                 <TextView
@@ -262,10 +267,10 @@
                     android:layout_height="wrap_content"
                     android:paddingHorizontal="10dp"
                     android:paddingVertical="4dp"
-                    android:text="0.9x (Normal) • Atur"
+                    android:text="Normal • Atur"
                     android:textSize="12sp"
                     android:textStyle="bold"
-                    android:textColor="#FFFFFF"
+                    android:textColor="@color/text_primary"
                     android:background="@drawable/bg_spinner_glass"
                     android:importantForAccessibility="no" />
 
@@ -279,20 +284,19 @@
             android:layout_width="match_parent"
             android:layout_height="72dp"
             android:layout_marginTop="12dp"
-            android:text="MULAI NAVIGASI"
+            android:text="Mulai Navigasi"
             android:textSize="18sp"
-            android:textStyle="bold"
+            android:fontFamily="sans-serif-medium"
             android:textColor="@color/white"
             android:gravity="center"
             android:hapticFeedbackEnabled="true"
-            android:contentDescription="Tekan untuk memulai navigasi ke tujuan yang dipilih"
-            app:backgroundTint="#CC1565C0"
+            app:backgroundTint="@color/primary"
             app:cornerRadius="20dp"
             app:icon="@drawable/ic_navigation"
             app:iconGravity="textStart"
             app:iconSize="26dp"
             app:iconTint="@color/white"
-            app:strokeColor="#60FFFFFF"
+            app:strokeColor="@color/chrome_hairline"
             app:strokeWidth="1dp"
             app:rippleColor="@color/ripple_color" />
 
@@ -316,7 +320,7 @@
                 android:text="Langkah - dari -"
                 android:textSize="16sp"
                 android:textStyle="bold"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/text_primary"
                 android:layout_gravity="center"
                 android:importantForAccessibility="no" />
 
@@ -328,7 +332,7 @@
                 android:layout_marginTop="2dp"
                 android:text="Menunggu..."
                 android:textSize="14sp"
-                android:textColor="#A5D6A7"
+                android:textColor="@color/status_active"
                 android:layout_gravity="center"
                 android:importantForAccessibility="no" />
 
@@ -340,7 +344,7 @@
                 android:layout_marginTop="6dp"
                 android:text="Pilih tujuan untuk memulai navigasi"
                 android:textSize="14sp"
-                android:textColor="#DDFFFFFF"
+                android:textColor="@color/text_primary"
                 android:gravity="center"
                 android:importantForAccessibility="no" />
 
@@ -359,7 +363,7 @@
                     android:layout_height="wrap_content"
                     android:text="0°"
                     android:textSize="12sp"
-                    android:textColor="#AAFFFFFF"
+                    android:textColor="@color/text_secondary"
                     android:importantForAccessibility="no" />
 
                 <TextView
@@ -368,7 +372,7 @@
                     android:layout_height="wrap_content"
                     android:text=""
                     android:textSize="12sp"
-                    android:textColor="#AAFFFFFF"
+                    android:textColor="@color/text_secondary"
                     android:layout_marginStart="16dp"
                     android:visibility="gone"
                     android:importantForAccessibility="no" />
@@ -383,7 +387,7 @@
                 android:layout_gravity="center"
                 android:layout_marginTop="8dp"
                 android:src="@drawable/ic_compass_arrow"
-                app:tint="#FFFFFF"
+                app:tint="@color/primary"
                 android:importantForAccessibility="no"
                 android:contentDescription="@null" />
 
@@ -396,8 +400,8 @@
                 android:layout_marginTop="8dp"
                 android:max="100"
                 android:progress="0"
-                android:progressTint="#A5D6A7"
-                android:progressBackgroundTint="#40FFFFFF"
+                android:progressTint="@color/status_active"
+                android:progressBackgroundTint="@color/background_tertiary"
                 android:importantForAccessibility="no" />
 
             <!-- Step Counter (visible only in step counting mode) -->
@@ -409,7 +413,7 @@
                 android:text="Langkah: 0 / 0"
                 android:textSize="20sp"
                 android:textStyle="bold"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/text_primary"
                 android:gravity="center"
                 android:visibility="gone"
                 android:importantForAccessibility="no" />
@@ -425,18 +429,18 @@
             android:layout_width="match_parent"
             android:layout_height="96dp"
             android:layout_marginTop="12dp"
-            android:text="LANJUT&#10;Langkah Berikutnya"
+            android:text="Lanjut\nLangkah Berikutnya"
             android:textSize="20sp"
-            android:textStyle="bold"
+            android:fontFamily="sans-serif-medium"
             android:textColor="@color/white"
             android:enabled="false"
             android:visibility="gone"
             android:gravity="center"
             android:hapticFeedbackEnabled="true"
-            android:contentDescription="Tekan untuk lanjut ke langkah berikutnya"
-            app:backgroundTint="#CC1565C0"
+            android:contentDescription="Lanjut ke langkah berikutnya"
+            app:backgroundTint="@color/primary"
             app:cornerRadius="24dp"
-            app:strokeColor="#60FFFFFF"
+            app:strokeColor="@color/chrome_hairline"
             app:strokeWidth="1dp"
             app:rippleColor="@color/ripple_color" />
 
@@ -445,17 +449,17 @@
             android:layout_width="match_parent"
             android:layout_height="96dp"
             android:layout_marginTop="12dp"
-            android:text="LANGKAH&#10;Tekan setiap melangkah"
+            android:text="Langkah\nKetuk setiap melangkah"
             android:textSize="20sp"
-            android:textStyle="bold"
+            android:fontFamily="sans-serif-medium"
             android:textColor="@color/white"
             android:visibility="gone"
             android:gravity="center"
             android:hapticFeedbackEnabled="true"
-            android:contentDescription="Tekan setiap kali Anda melangkah untuk menghitung"
+            android:contentDescription="Hitung langkah"
             app:backgroundTint="#CCE65100"
             app:cornerRadius="24dp"
-            app:strokeColor="#60FFFFFF"
+            app:strokeColor="@color/chrome_hairline"
             app:strokeWidth="1dp"
             app:rippleColor="@color/ripple_color" />
 
@@ -474,7 +478,7 @@
             android:clickable="true"
             android:focusable="true"
             android:foreground="?android:attr/selectableItemBackground"
-            android:contentDescription="Sinyal beacon terdeteksi. Ketuk untuk cek lokasi sekitar Anda.">
+            android:contentDescription="Cek posisi saat ini">
 
             <!-- Header row -->
             <LinearLayout
@@ -482,7 +486,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
-                android:importantForAccessibility="no">
+                android:importantForAccessibility="noHideDescendants">
 
                 <ImageView
                     android:layout_width="12dp"
@@ -490,7 +494,7 @@
                     android:src="@drawable/ic_beacon"
                     android:contentDescription=""
                     android:importantForAccessibility="no"
-                    app:tint="#AAFFFFFF"
+                    app:tint="@color/primary"
                     android:layout_marginEnd="6dp" />
 
                 <TextView
@@ -500,7 +504,7 @@
                     android:text="Sinyal Beacon"
                     android:textSize="11sp"
                     android:textStyle="bold"
-                    android:textColor="#AAFFFFFF"
+                    android:textColor="@color/text_secondary"
                     android:importantForAccessibility="no" />
 
                 <TextView
@@ -508,7 +512,7 @@
                     android:layout_height="wrap_content"
                     android:text="Ketuk untuk Cek Lokasi"
                     android:textSize="10sp"
-                    android:textColor="#80FFFFFF"
+                    android:textColor="@color/text_tertiary"
                     android:importantForAccessibility="no" />
 
             </LinearLayout>
@@ -519,7 +523,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:layout_marginTop="6dp"
-                android:importantForAccessibility="no">
+                android:importantForAccessibility="noHideDescendants">
 
                 <!-- Beacon 1 -->
                 <LinearLayout
@@ -544,7 +548,7 @@
                         android:layout_weight="1"
                         android:layout_marginStart="8dp"
                         android:textSize="12sp"
-                        android:textColor="#DDFFFFFF"
+                        android:textColor="@color/text_primary"
                         android:importantForAccessibility="no" />
 
                     <TextView
@@ -552,7 +556,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:textSize="11sp"
-                        android:textColor="#AAFFFFFF"
+                        android:textColor="@color/text_secondary"
                         android:importantForAccessibility="no" />
 
                 </LinearLayout>
@@ -581,7 +585,7 @@
                         android:layout_weight="1"
                         android:layout_marginStart="8dp"
                         android:textSize="12sp"
-                        android:textColor="#DDFFFFFF"
+                        android:textColor="@color/text_primary"
                         android:importantForAccessibility="no" />
 
                     <TextView
@@ -589,7 +593,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:textSize="11sp"
-                        android:textColor="#AAFFFFFF"
+                        android:textColor="@color/text_secondary"
                         android:importantForAccessibility="no" />
 
                 </LinearLayout>
@@ -618,7 +622,7 @@
                         android:layout_weight="1"
                         android:layout_marginStart="8dp"
                         android:textSize="12sp"
-                        android:textColor="#DDFFFFFF"
+                        android:textColor="@color/text_primary"
                         android:importantForAccessibility="no" />
 
                     <TextView
@@ -626,7 +630,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:textSize="11sp"
-                        android:textColor="#AAFFFFFF"
+                        android:textColor="@color/text_secondary"
                         android:importantForAccessibility="no" />
 
                 </LinearLayout>
@@ -637,7 +641,7 @@
                     android:layout_height="wrap_content"
                     android:text="Mencari beacon..."
                     android:textSize="11sp"
-                    android:textColor="#AAFFFFFF"
+                    android:textColor="@color/text_secondary"
                     android:gravity="center"
                     android:importantForAccessibility="no" />
 
@@ -647,18 +651,17 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnNavLocationDetail"
                 android:layout_width="match_parent"
-                android:layout_height="38dp"
+                android:layout_height="48dp"
                 android:layout_marginTop="8dp"
-                android:text="ℹ️ Detail Informasi Tempat"
+                android:text="Detail Informasi Tempat"
                 android:textSize="12sp"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/text_primary"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 app:cornerRadius="8dp"
-                app:backgroundTint="#40FFFFFF"
-                app:strokeColor="#60FFFFFF"
-                app:strokeWidth="1dp"
-                android:contentDescription="Tekan untuk mendengar informasi detail tempat terdekat" />
+                app:backgroundTint="@color/primary_soft"
+                app:strokeColor="@color/chrome_hairline"
+                app:strokeWidth="1dp" />
 
         </LinearLayout>
 
@@ -668,15 +671,14 @@
             android:layout_width="match_parent"
             android:layout_height="60dp"
             android:layout_marginTop="12dp"
-            android:text="HENTIKAN NAVIGASI"
+            android:text="Hentikan Navigasi"
             android:textSize="15sp"
-            android:textStyle="bold"
+            android:fontFamily="sans-serif-medium"
             android:textColor="@color/white"
             android:hapticFeedbackEnabled="true"
-            android:contentDescription="Tekan untuk menghentikan navigasi"
-            app:backgroundTint="#99B71C1C"
+            app:backgroundTint="@color/button_danger"
             app:cornerRadius="16dp"
-            app:strokeColor="#60FFFFFF"
+            app:strokeColor="@color/chrome_hairline"
             app:strokeWidth="1dp" />
 
     </LinearLayout>

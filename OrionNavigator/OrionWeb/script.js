@@ -8,6 +8,7 @@ let currentLang = 'en';
 
 function setLanguage(lang) {
     currentLang = lang;
+    document.documentElement.lang = lang;
 
     // Update all elements with data-lang attributes
     document.querySelectorAll('[data-lang-en]').forEach(el => {
@@ -124,8 +125,8 @@ function updateActiveNavLink() {
 
 // ---------- Parallax on Hero Phone ----------
 function parallaxPhone() {
-    // Disable parallax on mobile to avoid overriding flex layout
-    if (window.innerWidth <= 768) return;
+    // Disable parallax on mobile or when user prefers reduced motion
+    if (window.innerWidth <= 768 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const scrollY = window.scrollY;
     const heroVisual = document.querySelector('.hero-visual');
     if (heroVisual && scrollY < window.innerHeight) {
@@ -185,8 +186,9 @@ function setupTouchInteractions() {
         });
     }
 
-    // Feature cards — lift + gradient bar on interaction
+    // Feature & release cards — lift + gradient bar on interaction
     addInteractionFeedback('.feature-card', 600);
+    addInteractionFeedback('.release-card', 500);
 
     // About highlight items
     addInteractionFeedback('.about-highlight-item', 400);

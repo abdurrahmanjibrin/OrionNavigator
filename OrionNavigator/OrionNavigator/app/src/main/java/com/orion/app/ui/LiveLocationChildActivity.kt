@@ -1,5 +1,8 @@
 package com.orion.app.ui
 
+import com.orion.app.ui.motion.FluidMotion
+import com.orion.app.ui.motion.OrionUiPrefs
+
 import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -106,6 +109,7 @@ class LiveLocationChildActivity : AppCompatActivity(), TextToSpeech.OnInitListen
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_live_location_child)
+        FluidMotion.attachInteractiveSpringsIn(window.decorView)
         
         initViews()
         setupStatusRings()
@@ -452,6 +456,7 @@ class LiveLocationChildActivity : AppCompatActivity(), TextToSpeech.OnInitListen
     }
 
     private fun speakFeedback(text: String) {
+        if (!OrionUiPrefs.shouldSpeakUi(this)) return
         tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "feedback")
     }
 

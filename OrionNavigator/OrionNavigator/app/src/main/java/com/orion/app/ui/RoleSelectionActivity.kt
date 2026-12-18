@@ -10,6 +10,8 @@ import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.card.MaterialCardView
 import com.orion.app.R
 import com.orion.app.tts.TTSManager
+import com.orion.app.ui.motion.FluidMotion
+import com.orion.app.ui.motion.OrionUiPrefs
 import java.util.*
 
 /**
@@ -65,7 +67,7 @@ class RoleSelectionActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(utteranceId: String?) {}
                 override fun onDone(utteranceId: String?) {
-                    if (utteranceId == "role_intro") {
+                    if (utteranceId == "role_intro" && OrionUiPrefs.shouldSpeakUi(this@RoleSelectionActivity)) {
                         // Announce both options with pause
                         runOnUiThread {
                             tts?.playSilentUtterance(500, TextToSpeech.QUEUE_ADD, null)
@@ -89,26 +91,38 @@ class RoleSelectionActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 override fun onError(utteranceId: String?) {}
             })
             
-            // Start announcement
-            tts?.speak(
-                getString(R.string.welcome_first_time),
-                TextToSpeech.QUEUE_FLUSH,
-                null,
-                "role_intro"
-            )
+            // Start announcement only when TalkBack is not active
+            if (OrionUiPrefs.shouldSpeakUi(this)) {
+                tts?.speak(
+                    getString(R.string.welcome_first_time),
+                    TextToSpeech.QUEUE_FLUSH,
+                    null,
+                    "role_intro"
+                )
+            }
         }
     }
     
     private fun setupListeners() {
+        FluidMotion.attachPressSpring(cardTunanetra)
+        FluidMotion.attachPressSpring(cardPendamping)
+        FluidMotion.staggerEnter(listOf(cardTunanetra, cardPendamping), delayStepMs = 60L)
+
         cardTunanetra.setOnClickListener {
+            FluidMotion.performConfirmHaptic(it)
             vibrate()
-            tts?.speak("Anda memilih ${getString(R.string.role_child)}", TextToSpeech.QUEUE_FLUSH, null, "selected")
+            if (OrionUiPrefs.shouldSpeakUi(this)) {
+                tts?.speak("Anda memilih ${getString(R.string.role_child)}", TextToSpeech.QUEUE_FLUSH, null, "selected")
+            }
             selectRole(SplashActivity.ROLE_TUNANETRA)
         }
         
         cardPendamping.setOnClickListener {
+            FluidMotion.performConfirmHaptic(it)
             vibrate()
-            tts?.speak("Anda memilih ${getString(R.string.role_parent)}", TextToSpeech.QUEUE_FLUSH, null, "selected")
+            if (OrionUiPrefs.shouldSpeakUi(this)) {
+                tts?.speak("Anda memilih ${getString(R.string.role_parent)}", TextToSpeech.QUEUE_FLUSH, null, "selected")
+            }
             selectRole(SplashActivity.ROLE_PENDAMPING)
         }
     }
@@ -122,7 +136,8 @@ class RoleSelectionActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         val prefs = getSharedPreferences(SplashActivity.PREFS_NAME, Context.MODE_PRIVATE)
         prefs.edit().putString(SplashActivity.KEY_USER_ROLE, role).apply()
         
-        // Navigate to appropriate screen after short delay for TTS
+        // Navigate immediately (or brief 250ms if voice confirmation is active)
+        val delay = if (OrionUiPrefs.isVoiceGuidanceEnabled(this)) 250L else 0L
         android.os.Handler(mainLooper).postDelayed({
             val intent = when (role) {
                 SplashActivity.ROLE_TUNANETRA -> Intent(this, TunanetraActivity::class.java)
@@ -131,6 +146,6 @@ class RoleSelectionActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             }
             startActivity(intent)
             finish()
-        }, 1500)
+        }, delay)
     }
 }

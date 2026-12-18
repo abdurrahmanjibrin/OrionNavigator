@@ -1,5 +1,7 @@
 package com.orion.app.ui
 
+import com.orion.app.ui.motion.FluidMotion
+
 import android.app.AlertDialog
 import android.graphics.Color
 import android.os.Bundle
@@ -64,6 +66,7 @@ class SafeZonesActivity : AppCompatActivity() {
         Configuration.getInstance().userAgentValue = packageName
         
         setContentView(R.layout.activity_safe_zones)
+        FluidMotion.attachInteractiveSpringsIn(window.decorView)
         
         childId = intent.getStringExtra("childId")
         if (childId == null) {

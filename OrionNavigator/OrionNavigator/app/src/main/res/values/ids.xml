@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="tag_fluid_motion_wired" type="id" />
+    <item name="tag_spring_scale_x" type="id" />
+    <item name="tag_spring_scale_y" type="id" />
+    <item name="tag_spring_translation_y" type="id" />
+    <item name="tag_spring_translation_x" type="id" />
+    <item name="tag_spring_rotation" type="id" />
+    <item name="tag_spring_alpha" type="id" />
+    <item name="tag_spring_generic" type="id" />
+</resources>
+

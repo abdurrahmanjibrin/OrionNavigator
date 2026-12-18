@@ -8,8 +8,10 @@
     android:clickable="true"
     android:focusable="true"
     app:cardBackgroundColor="@color/background_card"
-    app:cardCornerRadius="@dimen/card_corner_radius"
-    app:cardElevation="4dp"
+    app:cardCornerRadius="20dp"
+    app:cardElevation="1dp"
+    app:strokeColor="@color/chrome_hairline"
+    app:strokeWidth="1dp"
     app:rippleColor="@color/ripple_color">
 
     <LinearLayout

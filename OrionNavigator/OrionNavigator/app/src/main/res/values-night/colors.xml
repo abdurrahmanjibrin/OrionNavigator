@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Primary Colors — Apple System Blue (Dark) -->
+    <color name="primary">#0A84FF</color>
+    <color name="primary_dark">#409CFF</color>
+    <color name="primary_light">#64D2FF</color>
+    <color name="primary_soft">#260A84FF</color>
+
+    <!-- Accent Colors -->
+    <color name="accent">#0A84FF</color>
+    <color name="accent_dark">#0066CC</color>
+
+    <!-- Status Colors — Apple Semantic Palette (Dark) -->
+    <color name="status_active">#30D158</color>
+    <color name="status_inactive">#636366</color>
+    <color name="status_warning">#FF9F0A</color>
+    <color name="status_error">#FF453A</color>
+
+    <!-- Distance Indicator Colors -->
+    <color name="distance_very_close">#30D158</color>
+    <color name="distance_close">#34C759</color>
+    <color name="distance_medium">#FFD60A</color>
+    <color name="distance_far">#FF9F0A</color>
+
+    <!-- Background & Surface Colors — Apple Elevated Dark -->
+    <color name="background_primary">#000000</color>
+    <color name="background_secondary">#1C1C1E</color>
+    <color name="background_tertiary">#2C2C2E</color>
+    <color name="background_card">#1C1C1E</color>
+    <color name="background">#000000</color>
+
+    <!-- Translucent Chrome & Materials -->
+    <color name="chrome_translucent">#D91C1C1E</color>
+    <color name="chrome_hairline">#26FFFFFF</color>
+    <color name="surface_elevated">#2C2C2E</color>
+    <color name="surface_hero_start">#0A84FF</color>
+    <color name="surface_hero_end">#0051D5</color>
+
+    <!-- Text Colors — Apple Label Hierarchy (Dark) -->
+    <color name="text_primary">#FFFFFF</color>
+    <color name="text_secondary">#AEAEB2</color>
+    <color name="text_tertiary">#8E8E93</color>
+    <color name="text_on_accent">#FFFFFF</color>
+    <color name="text_on_primary">#FFFFFF</color>
+
+    <!-- Button Colors -->
+    <color name="button_primary">#0A84FF</color>
+    <color name="button_secondary">#2C2C2E</color>
+    <color name="button_danger">#FF453A</color>
+
+    <!-- Ripple -->
+    <color name="ripple_color">#330A84FF</color>
+
+    <!-- Splash -->
+    <color name="splash_background">#000000</color>
+
+    <!-- Glass / Material Tokens (Dark) -->
+    <color name="glass_background">#D91C1C1E</color>
+    <color name="glass_border">#26FFFFFF</color>
+    <color name="glow_green">#30D158</color>
+    <color name="glow_green_transparent">#3830D158</color>
+    <color name="gradient_start">#000000</color>
+    <color name="gradient_end">#0B192C</color>
+    <color name="accent_glow">#400A84FF</color>
+    <color name="card_overlay">#E61C1C1E</color>
+    <color name="status_pulse_active">#30D158</color>
+    <color name="status_pulse_inactive">#636366</color>
+
+    <!-- Status Colors for Navigation -->
+    <color name="status_success">#30D158</color>
+    <color name="status_success_bg">#2630D158</color>
+    <color name="status_warning_bg">#26FF9F0A</color>
+    <color name="status_error_bg">#26FF453A</color>
+
+    <!-- Card Shadow/Elevation -->
+    <color name="card_shadow">#40000000</color>
+
+    <!-- Divider -->
+    <color name="divider">#2E545458</color>
+</resources>
+

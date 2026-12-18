@@ -6,6 +6,7 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.util.Log
 import com.orion.app.ui.SplashActivity
+import com.orion.app.ui.motion.OrionUiPrefs
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -131,6 +132,15 @@ class TTSManager(context: Context) : TextToSpeech.OnInitListener {
             lastSpeakTime = currentTime
             Log.d(TAG, "Speaking (priority): $objectName")
         }
+    }
+
+    /**
+     * Speak general UI selection / status announcements only when Suara Panduan
+     * is enabled AND TalkBack is not already narrating the UI (talkbackGuide.md §1).
+     */
+    fun speakUiAnnouncement(text: String) {
+        if (!OrionUiPrefs.shouldSpeakUi(appContext)) return
+        speak(text)
     }
 
     /**
@@ -278,17 +288,14 @@ class TTSManager(context: Context) : TextToSpeech.OnInitListener {
         fun getSpeechRateCategory(rate: Float): String {
             val r = clampSpeechRate(rate)
             return when {
-                r <= 0.6f -> "Sangat Lambat"
-                r <= 0.8f -> "Lambat"
-                r <= 1.0f -> "Normal"
-                r <= 1.4f -> "Cepat"
+                r <= 0.65f -> "Sangat Lambat"
+                r <= 0.85f -> "Lambat"
+                r <= 1.1f -> "Normal"
+                r <= 1.45f -> "Cepat"
                 else -> "Sangat Cepat"
             }
         }
 
-        fun getSpeechRateLabel(rate: Float): String {
-            val r = clampSpeechRate(rate)
-            return String.format(Locale.US, "%.1fx (%s)", r, getSpeechRateCategory(r))
-        }
+        fun getSpeechRateLabel(rate: Float): String = getSpeechRateCategory(rate)
     }
 }

@@ -18,7 +18,7 @@
         android:id="@+id/camPreviewView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:contentDescription="Kamera AI aktif"
+        android:importantForAccessibility="no"
         app:scaleType="fillCenter"
         app:implementationMode="compatible" />
 
@@ -97,7 +97,7 @@
                 android:layout_height="wrap_content"
                 android:text="◀"
                 android:textSize="16sp"
-                android:textColor="#66FFFFFF"
+                android:textColor="@color/text_tertiary"
                 android:paddingEnd="6dp"
                 android:importantForAccessibility="no" />
 
@@ -126,7 +126,8 @@
             android:layout_height="wrap_content"
             android:text="Lokasi Awal: Belum dipilih"
             android:textSize="11sp"
-            android:textColor="#BBFFFFFF"
+            android:textColor="@color/text_secondary"
+            android:importantForAccessibility="no"
             android:visibility="gone" />
 
         <!-- Divider -->
@@ -134,7 +135,7 @@
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:layout_marginVertical="6dp"
-            android:background="#35FFFFFF"
+            android:background="@color/divider"
             android:importantForAccessibility="no" />
 
         <!-- Destination Spinner row -->
@@ -179,15 +180,15 @@
                 android:layout_weight="1"
                 android:text="Hitung Langkah Manual"
                 android:textSize="12sp"
-                android:textColor="#CCFFFFFF"
+                android:textColor="@color/text_primary"
                 android:importantForAccessibility="no" />
 
             <com.google.android.material.switchmaterial.SwitchMaterial
                 android:id="@+id/camSwitchStepCounting"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_height="48dp"
                 android:checked="false"
-                android:contentDescription="Aktifkan hitung langkah manual" />
+                android:contentDescription="Hitung langkah manual" />
 
         </LinearLayout>
 
@@ -197,14 +198,13 @@
             android:layout_width="match_parent"
             android:layout_height="52dp"
             android:layout_marginTop="8dp"
-            android:text="MULAI NAVIGASI"
+            android:text="Mulai Navigasi"
             android:textSize="16sp"
-            android:textStyle="bold"
+            android:fontFamily="sans-serif-medium"
             android:textColor="@color/white"
             android:gravity="center"
             android:hapticFeedbackEnabled="true"
-            android:contentDescription="Tekan untuk memulai navigasi ke tujuan yang dipilih"
-            app:backgroundTint="#CC1565C0"
+            app:backgroundTint="@color/primary"
             app:cornerRadius="14dp"
             app:icon="@drawable/ic_navigation"
             app:iconGravity="textStart"
@@ -231,7 +231,7 @@
                 android:text="Langkah - dari -"
                 android:textSize="15sp"
                 android:textStyle="bold"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/text_primary"
                 android:gravity="center"
                 android:importantForAccessibility="no" />
 
@@ -250,7 +250,7 @@
                     android:layout_height="wrap_content"
                     android:text="0°"
                     android:textSize="13sp"
-                    android:textColor="#CCFFFFFF"
+                    android:textColor="@color/text_primary"
                     android:importantForAccessibility="no" />
 
                 <TextView
@@ -259,7 +259,7 @@
                     android:layout_height="wrap_content"
                     android:text=""
                     android:textSize="13sp"
-                    android:textColor="#CCFFFFFF"
+                    android:textColor="@color/text_primary"
                     android:layout_marginStart="12dp"
                     android:visibility="gone"
                     android:importantForAccessibility="no" />
@@ -274,7 +274,7 @@
                 android:layout_marginTop="2dp"
                 android:text="Menunggu..."
                 android:textSize="12sp"
-                android:textColor="#AAFFFFFF"
+                android:textColor="@color/text_secondary"
                 android:gravity="center"
                 android:importantForAccessibility="no" />
 
@@ -288,7 +288,7 @@
                 android:max="100"
                 android:progress="0"
                 android:progressTint="@color/primary"
-                android:progressBackgroundTint="#33FFFFFF"
+                android:progressBackgroundTint="@color/background_tertiary"
                 android:importantForAccessibility="no" />
 
             <!-- Step Counter -->
@@ -318,13 +318,13 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:layout_marginHorizontal="32dp"
-        android:background="@drawable/bg_glass_badge"
+        android:background="@drawable/bg_liquid_glass_pill"
         android:fontFamily="sans-serif-medium"
         android:gravity="center"
         android:paddingHorizontal="28dp"
         android:paddingVertical="14dp"
         android:text=""
-        android:textColor="#FFFFFF"
+        android:textColor="@color/text_primary"
         android:textSize="22sp"
         android:textStyle="bold"
         android:visibility="gone"
@@ -332,7 +332,7 @@
         android:accessibilityLiveRegion="none" />
 
     <!-- ============================================================
-         LAYER 6: Jelaskan button — di atas bottom dock
+         LAYER 6: Jelaskan & Ganti Kamera — di atas bottom dock
          ============================================================ -->
     <LinearLayout
         android:layout_width="wrap_content"
@@ -352,26 +352,47 @@
             android:layout_marginBottom="8dp"
             android:importantForAccessibility="no" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/camBtnDescribe"
-            style="@style/Widget.Material3.Button"
+        <LinearLayout
             android:layout_width="wrap_content"
-            android:layout_height="52dp"
-            android:text="Jelaskan"
-            android:textSize="15sp"
-            android:textStyle="bold"
-            android:textColor="@color/white"
-            android:hapticFeedbackEnabled="true"
-            android:contentDescription="Jelaskan apa yang terlihat di kamera"
-            app:backgroundTint="#CC1565C0"
-            app:cornerRadius="26dp"
-            app:icon="@drawable/ic_camera_voice"
-            app:iconGravity="textStart"
-            app:iconSize="20dp"
-            app:iconTint="@color/white"
-            app:strokeColor="#55FFFFFF"
-            app:strokeWidth="1dp"
-            app:rippleColor="@color/ripple_color" />
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/camBtnDescribe"
+                style="@style/Widget.Material3.Button"
+                android:layout_width="wrap_content"
+                android:layout_height="52dp"
+                android:text="Jelaskan"
+                android:textSize="15sp"
+                android:fontFamily="sans-serif-medium"
+                android:textColor="@color/white"
+                android:hapticFeedbackEnabled="true"
+                android:contentDescription="Jelaskan pemandangan kamera"
+                app:backgroundTint="@color/primary"
+                app:cornerRadius="26dp"
+                app:icon="@drawable/ic_camera_voice"
+                app:iconGravity="textStart"
+                app:iconSize="20dp"
+                app:iconTint="@color/white"
+                app:strokeColor="#55FFFFFF"
+                app:strokeWidth="1dp"
+                app:rippleColor="@color/ripple_color" />
+
+            <ImageButton
+                android:id="@+id/camBtnSwitchCamera"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="12dp"
+                android:background="@drawable/bg_liquid_glass_pill"
+                android:contentDescription="@string/switch_to_front_camera"
+                android:padding="12dp"
+                android:scaleType="fitCenter"
+                android:elevation="8dp"
+                android:src="@drawable/ic_flip_camera"
+                app:tint="@color/text_primary" />
+
+        </LinearLayout>
 
     </LinearLayout>
 
@@ -393,16 +414,16 @@
             android:id="@+id/camBtnAction"
             android:layout_width="match_parent"
             android:layout_height="72dp"
-            android:text="LANJUT&#10;Langkah Berikutnya"
+            android:text="Lanjut\nLangkah Berikutnya"
             android:textSize="18sp"
-            android:textStyle="bold"
+            android:fontFamily="sans-serif-medium"
             android:textColor="@color/white"
             android:enabled="false"
             android:visibility="gone"
             android:gravity="center"
             android:hapticFeedbackEnabled="true"
-            android:contentDescription="Tekan untuk lanjut ke langkah berikutnya"
-            app:backgroundTint="#CC1565C0"
+            android:contentDescription="Lanjut ke langkah berikutnya"
+            app:backgroundTint="@color/primary"
             app:cornerRadius="16dp"
             app:strokeColor="#55FFFFFF"
             app:strokeWidth="1dp"
@@ -414,14 +435,13 @@
             android:layout_width="match_parent"
             android:layout_height="48dp"
             android:layout_marginTop="8dp"
-            android:text="HENTIKAN NAVIGASI"
+            android:text="Hentikan Navigasi"
             android:textSize="14sp"
-            android:textStyle="bold"
+            android:fontFamily="sans-serif-medium"
             android:textColor="@color/white"
             android:visibility="gone"
             android:hapticFeedbackEnabled="true"
-            android:contentDescription="Tekan untuk menghentikan navigasi"
-            app:backgroundTint="#99B71C1C"
+            app:backgroundTint="@color/button_danger"
             app:cornerRadius="12dp"
             app:strokeColor="#50FFFFFF"
             app:strokeWidth="1dp" />
